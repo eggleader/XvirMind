@@ -20,6 +20,10 @@ print_usage() {
   echo "  REMOTE_URL=https://github.com/eggleader/XvirMind.git"
   echo "  BRANCH=main"
   echo "  MAX_FILE_SIZE_MB=50"
+  echo
+  echo "Required once:"
+  echo "  git config --global user.name \"Your Name\""
+  echo "  git config --global user.email \"you@example.com\""
 }
 
 ensure_git_repo() {
@@ -55,6 +59,20 @@ sync_latest() {
     fi
   else
     echo "[INFO] Remote branch ${BRANCH} does not exist yet, skip pull."
+  fi
+}
+
+has_local_commits() {
+  git rev-parse --verify HEAD >/dev/null 2>&1
+}
+
+ensure_identity() {
+  if ! git var GIT_AUTHOR_IDENT >/dev/null 2>&1; then
+    echo "[ERROR] Git author identity is not configured."
+    echo "Run:"
+    echo "  git config --global user.name \"Your Name\""
+    echo "  git config --global user.email \"you@example.com\""
+    exit 1
   fi
 }
 
@@ -104,18 +122,53 @@ commit_and_push() {
       print_usage
       exit 1
     fi
-    git commit -m "${COMMIT_MSG}"
+    git -c alias.commit= commit -m "${COMMIT_MSG}"
   fi
+
+  # Try to fast-forward/rebase before push.
+  if git ls-remote --exit-code "${REMOTE_NAME}" "${BRANCH}" >/dev/null 2>&1; then
+    echo "[INFO] Rebasing on latest ${REMOTE_NAME}/${BRANCH} before push"
+    if ! git pull --rebase "${REMOTE_NAME}" "${BRANCH}"; then
+      echo "[WARN] Rebase failed, trying merge with unrelated histories."
+      git rebase --abort >/dev/null 2>&1 || true
+      if ! git pull --no-rebase --allow-unrelated-histories "${REMOTE_NAME}" "${BRANCH}"; then
+        echo "[ERROR] Auto-merge failed. Resolve conflicts, then re-run script."
+        exit 1
+      fi
+    fi
+  fi
+
   echo "[INFO] Pushing to ${REMOTE_NAME}/${BRANCH}"
   git push -u "${REMOTE_NAME}" "${BRANCH}"
 }
 
 main() {
+  if [[ -z "${COMMIT_MSG}" ]]; then
+    echo "[ERROR] Missing commit message."
+    print_usage
+    exit 1
+  fi
+
   ensure_git_repo
   ensure_remote
-  sync_latest
+  ensure_identity
+
+  if has_local_commits; then
+    sync_latest
+  else
+    echo "[INFO] No local commits yet, skip pre-commit pull."
+  fi
+
   check_large_files
   commit_and_push
+
+  # First-time initialization case:
+  # local repo has just been created and remote branch exists with unrelated history.
+  if ! has_local_commits; then
+    echo "[WARN] Unexpected state: no local commits after commit step."
+    exit 1
+  fi
+
   echo "[INFO] Team sync completed."
 }
 
