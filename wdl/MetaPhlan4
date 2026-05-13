@@ -1,0 +1,73 @@
+version 1.0
+workflow metaphlan4_workflow {
+  input {
+    Array[File] fastqFiles
+    Array[File] mpa_dbs
+    String outputPrefix = "default_mp4"
+    Int threads = 4
+    Int memory  = 20
+ } 
+
+ call metaphlan4 {
+    input:
+      inputFastq_r1  = fastqFiles[0],
+      inputFastq_r2  = fastqFiles[1],
+      db_1_bt2l      = mpa_dbs[0],
+      db_2_bt2l      = mpa_dbs[1],
+      db_3_bt2l      = mpa_dbs[2],
+      db_4_bt2l      = mpa_dbs[3],
+      db_pkl         = mpa_dbs[4],
+      db_rev_1_bt2l  = mpa_dbs[5],
+      db_rev_2_bt2l  = mpa_dbs[6],
+      db_latest      = mpa_dbs[7],
+      outputPrefix   = outputPrefix,
+      threads        = threads,
+      memory         = memory
+  }
+
+  output {
+    File profile = metaphlan4.profile
+    File log     = metaphlan4.log
+  }
+}
+
+task metaphlan4 {
+  input {
+    File inputFastq_r1
+    File inputFastq_r2
+    File   db_1_bt2l
+    File   db_2_bt2l
+    File   db_3_bt2l
+    File   db_4_bt2l
+    File   db_pkl
+    File   db_rev_1_bt2l
+    File   db_rev_2_bt2l
+    File   db_latest
+    String outputPrefix
+    Int    threads
+    Int    memory
+  }
+
+  output {
+    File profile = "${outputPrefix}.txt"
+    File log = "${outputPrefix}.log"
+  }
+
+  command {
+    mkdir -p mpa_db
+    ln -s ${db_1_bt2l} ${db_2_bt2l} ${db_3_bt2l} ${db_4_bt2l} ${db_pkl} ${db_rev_1_bt2l} ${db_rev_2_bt2l} ${db_latest} mpa_db/
+    micromamba run -n base metaphlan ${inputFastq_r1},${inputFastq_r2} \
+      --input_type fastq \
+      --nproc ${threads} \
+      --offline \
+      --bowtie2db mpa_db/ \
+      --bowtie2out ${outputPrefix}.bowtie2.bz2 \
+      --output ${outputPrefix}.txt > ${outputPrefix}.log
+  }
+
+  runtime {
+      docker_url:"public-library/fangchao_f1f646458fb84db4b71821bf14aca062_public:latest"
+      req_cpu: threads
+      req_memory: "~{memory}Gi"
+  }
+}

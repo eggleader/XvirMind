@@ -1,0 +1,178 @@
+version 1.0
+workflow bowtie2_workflow {
+    input {
+        Array[File] Fq1
+        Array[File] Fq2
+        Array[String] sample_index
+        File reference_fasta
+        Int min_mapped_reads = 0
+        Int min_mapped_length = 1000
+        Int min_coverage  = 40
+        File rpm_script  = "/Files/ReferenceData/Virusquantification/RPM.py"
+        File cleanreads_txt    
+    }
+
+    # 建库步骤
+    call BuildBowtieIndex {
+        input:
+            reference_fasta = reference_fasta
+    }
+
+
+    # 并行比对处理
+    scatter (i in range(length(Fq1))) {
+        call AlignFilterSortCoverage {
+            input:
+                bowindex = BuildBowtieIndex.bowtie_index_dir,
+                fq1 = Fq1[i],
+                fq2 = Fq2[i],
+                snlong = sample_index[i]
+        }
+    }
+
+    # 合并coverage结果
+    call MergeCoverage {
+        input:
+            coverage_files = AlignFilterSortCoverage.sorted_coverage
+    }
+    call FilterCoverage {
+        input:
+            merged_coverage = MergeCoverage.merged_coverage,
+            min_mapped_reads = min_mapped_reads,
+            min_mapped_length = min_mapped_length,
+            min_coverage = min_coverage
+    }
+    call CalculateRPM {
+        input:
+            script_path = rpm_script,
+            sample_mapped_txt = FilterCoverage.mapped_read,
+            cleanreads_txt = cleanreads_txt
+        }
+    output {
+        File merged_coverage = MergeCoverage.merged_coverage
+        File filtered_coverage = FilterCoverage.filtered_coverage
+        File rpm_csv = CalculateRPM.rpm_csv
+    }
+}
+
+task BuildBowtieIndex {
+    input {
+        File reference_fasta
+    }
+
+    command <<<
+        mkdir index_dir
+        bowtie2-build ~{reference_fasta} index_dir/marker
+    >>>
+
+    output {
+        File bowtie_index_dir = "index_dir"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_44be1935d95d43aa8fd4ca0cf63685a2_st_private:latest"
+        req_memory: "16Gi"
+        req_cpu: 4
+        maxRetries: 3
+    }
+}
+
+task AlignFilterSortCoverage {
+    input {
+        File fq1
+        File fq2
+        String snlong
+        File bowindex
+  
+    }
+
+    command <<<
+        bowtie2 -x ~{bowindex}/marker -1 ~{fq1} -2 ~{fq2} -p 2 --very-sensitive-local | \
+        samtools view -bS -F 4 | \
+        samtools sort -@ 4 -o ~{snlong}.mapped.sorted.bam
+        
+        samtools coverage --ff UNMAP,SECONDARY,QCFAIL,DUP -H ~{snlong}.mapped.sorted.bam | \
+        sed 's/^/'"~{snlong}"'\t/g' > ~{snlong}.samtools.coverage
+    >>>
+
+    output {
+        File sorted_bam = "~{snlong}.mapped.sorted.bam"
+        File sorted_coverage = "~{snlong}.samtools.coverage"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_44be1935d95d43aa8fd4ca0cf63685a2_st_private:latest"
+        req_memory: "8Gi"
+        req_cpu: 2
+        maxRetries: 3
+    }
+}
+
+task MergeCoverage {
+    input {
+        Array[File] coverage_files
+    }
+
+    command <<<
+        cat ~{sep=' ' coverage_files} > merged.coverage
+    >>>
+
+    output {
+        File merged_coverage = "merged.coverage"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_44be1935d95d43aa8fd4ca0cf63685a2_st_private:latest"
+        req_memory: "2Gi"
+        req_cpu: 1
+        maxRetries: 3
+    }
+}
+
+task FilterCoverage {
+    input {
+        File merged_coverage
+        Int min_mapped_reads
+        Int min_mapped_length
+        Int min_coverage
+    }
+
+    command <<<
+        awk '$5 >= ~{min_mapped_reads} && $6 >= ~{min_mapped_length} && $7 > ~{min_coverage}' ~{merged_coverage} > filtered.coverage
+        awk '{print $1,$2,$5}'  filtered.coverage >Sample_mapped_read.txt
+    >>>
+
+    output {
+        File filtered_coverage = "filtered.coverage"
+        File mapped_read = "Sample_mapped_read.txt"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_44be1935d95d43aa8fd4ca0cf63685a2_st_private:latest"
+        req_memory: "2Gi"
+        req_cpu: 1
+        maxRetries: 3
+    }
+}
+task CalculateRPM {
+    input {
+        File script_path
+        File sample_mapped_txt
+        File cleanreads_txt
+    }
+
+    command <<<
+        python ~{script_path} ~{sample_mapped_txt} ~{cleanreads_txt} rpm.csv
+    >>>
+
+    output {
+        File rpm_csv = "rpm.csv"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_44be1935d95d43aa8fd4ca0cf63685a2_st_private:latest"
+        req_memory: "2Gi"
+        req_cpu: 1
+        maxRetries: 3
+    }
+}

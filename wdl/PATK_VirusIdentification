@@ -1,0 +1,641 @@
+version 1.0
+
+workflow merge_workflow {
+    input {
+        Array[File] orf_parts
+        Array[File] contig_parts
+        File dna_hmm ="/Files/ReferenceData/Virus_Identification/HMMs/DNA_virusRAPmarker/dnavirus_full.hmm"
+        Int itertimes ="10"
+        File rna_hmm ="/Files/ReferenceData/Virus_Identification/HMMs/RdRp/rdrpscan_rvmt_fullv2.hmm"
+        File rdrpscan_full_hmm ="/Files/ReferenceData/Virus_Identification/HMMs/RdRp/rdrpscan_full.hmm"
+        File vhdb = "/Files/ReferenceData/Virus_Identification/virushostdb.formatted.cds.dmnd"
+        File NRdb = "/Files/ReferenceData/blast/nr.20240204/DIAMOND_NR/nr.dmnd"
+        File NTdb = "/Files/ReferenceData/blast/nt.20241029/"
+        String search_type = "RNA+DNA"
+        File custom_scripts_dir = "/Files/ReferenceData/Virus_Identification/VirusIdentification_scripts/"
+        File checkv_db = "/Files/ReferenceData/db-checkv/"
+    }
+
+    call merge_orfs {
+        input:
+            orf_parts = orf_parts
+    }
+
+    call merge_contigs {
+        input:
+            contig_parts = contig_parts
+    }
+
+    call dna_virusidentification {
+        input:
+            orfs_full_faa = merge_orfs.output_orfs,
+            dna_hmm = dna_hmm,
+            custom_scripts_dir = custom_scripts_dir,
+            itertimes = itertimes
+    }
+
+    call rna_virusidentification {
+        input:
+            orfs_full_faa = merge_orfs.output_orfs,
+            rna_hmm = rna_hmm,
+            custom_scripts_dir = custom_scripts_dir,
+            itertimes = itertimes
+    }
+
+    call coverage_calc {
+        input:
+            rna_output = rna_virusidentification.rna_outputs,
+            dna_output = dna_virusidentification.dna_outputs,
+            search_type = "RNA+DNA",
+            custom_scripts_dir = custom_scripts_dir
+    }
+
+    call fetch_contigs {
+        input:
+            contigseqidlist = coverage_calc.contigseqidlist,
+            merged_contigs = merge_contigs.output_contigs
+    }
+
+    call fetch_proteins {
+        input:
+            protseqidlist = coverage_calc.protseqidlist,
+            all_orfs = merge_orfs.output_orfs
+    }
+
+    call mmseqs_nuclclust {
+        input:
+            putative_viralcontigs = fetch_contigs.fasta
+    }
+
+    call fetch_nuclrep_prot {
+        input:
+            ani80_clusrep = mmseqs_nuclclust.ani80_clusrep,
+            nucl2prot_tsv = coverage_calc.nucl2prot,
+            putative_markerproteins = fetch_proteins.fasta
+    }
+
+    call mmseqs_aaclust {
+        input:
+            nuclrep_prot_fasta = fetch_nuclrep_prot.fasta
+    }
+
+    call cluster_summarize {
+        input:
+            nucl_clustable = mmseqs_nuclclust.ani80_clustable,
+            aa_clustable = mmseqs_aaclust.aai95_clustable,
+            custom_scripts_dir = custom_scripts_dir
+    }
+
+    call blastn_nt {
+        input:
+            putative_viralcontigs = fetch_contigs.fasta,
+            NTdb =NTdb
+    }
+
+    call diamond_blastx_nr {
+        input:
+            putative_viralcontigs = fetch_contigs.fasta,
+            NRdb = NRdb
+    }
+
+    call checkv {
+        input:
+            putative_viralcontigs = fetch_contigs.fasta,
+            checkv_db =checkv_db
+    }
+
+    call hmmsearch_rdrpscan {
+        input:
+            putative_markerproteins = fetch_proteins.fasta,
+            rdrpscan_full_hmm =rdrpscan_full_hmm 
+    }
+
+    call blastx_vhdb {
+        input:
+            putative_viralcontigs = fetch_contigs.fasta,
+            vhdb = vhdb
+    }
+
+    call parse_blastresult {
+        input:
+            nt_result = blastn_nt.nt_m8_result,
+            nr_result = diamond_blastx_nr.nr_m8_result,
+            vhdb_result = blastx_vhdb.vhdb_m8_result,
+            rdrpscan_result = hmmsearch_rdrpscan.domtblout,
+            custom_scripts_dir = custom_scripts_dir
+    }
+
+    call summarize_tables {
+        input:
+            nr_outcsv = parse_blastresult.parsed_blast_csvdir + "/nr_result.csv",
+            nt_outcsv = parse_blastresult.parsed_blast_csvdir + "/nt_result.csv",
+            vhdb_outcsv = parse_blastresult.parsed_blast_csvdir + "/vhdb_result.csv",
+            rdrpscan_outcsv = parse_blastresult.parsed_blast_csvdir + "/rdrpscan_result.csv",
+            cluster_summarize_output = cluster_summarize.cluster_summary,
+            coverage_info = coverage_calc.coverage_info,
+            contig_lenstat = fetch_contigs.lenstat,
+            checkv_output = checkv.checkv_outdir+"/quality_summary.tsv",
+            custom_scripts_dir = custom_scripts_dir
+    }
+
+    call summarize_sequences {
+        input:
+            allcontigs = merge_contigs.output_contigs,
+            repvertvirus_seqid = summarize_tables.repvertvirus_seqid,
+            vertvirus_seqid = summarize_tables.vertvirus_seqid
+    }
+
+    output {
+        File dna_outputs = dna_virusidentification.dna_outputs
+        File rna_outputs = rna_virusidentification.rna_outputs
+        File coverage_info = coverage_calc.coverage_info
+        File protseqidlist = coverage_calc.protseqidlist
+        File contigseqidlist = coverage_calc.contigseqidlist
+        File nucl2prot = coverage_calc.nucl2prot
+        File cluster_summary = cluster_summarize.cluster_summary
+        File nt_m8_result = blastn_nt.nt_m8_result
+        File nr_m8_result = diamond_blastx_nr.nr_m8_result
+        File vhdb_m8_result = blastx_vhdb.vhdb_m8_result
+        File domtblout = hmmsearch_rdrpscan.domtblout
+        File parsed_blast_csvdir = parse_blastresult.parsed_blast_csvdir
+        File table_fullinfo = summarize_tables.table_fullinfo
+        File table_vertebrate_viruses = summarize_tables.table_vertebrate_viruses
+        File viruses = summarize_tables.viruses
+        File repvertvirus_seqid = summarize_tables.repvertvirus_seqid
+        File vertvirus_seqid = summarize_tables.vertvirus_seqid
+        File repvertvirus_fasta = summarize_sequences.repvertvirus_fasta
+        File vertvirus_fasta = summarize_sequences.vertvirus_fasta
+    }
+}
+
+task merge_orfs {
+    input {
+        Array[File] orf_parts
+    }
+
+    command <<<
+        cat ~{sep=' ' orf_parts} > ./orfs.full.faa
+    >>>
+
+    output {
+        File output_orfs = "./orfs.full.faa"
+    }
+
+    runtime {
+    docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+    req_memory: "4Gi"
+    req_cpu: 2
+    maxRetries: 3
+    }
+}
+
+task merge_contigs {
+    input {
+        Array[File] contig_parts
+    }
+
+    command <<<
+        cat ~{sep=' ' contig_parts} > ./contigs.full.fna
+    >>>
+
+    output {
+        File output_contigs = "./contigs.full.fna"
+    }
+
+    runtime {
+    docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+    req_memory: "4Gi"
+    req_cpu: 2
+    maxRetries: 3
+    }
+}
+
+
+task dna_virusidentification {
+    input {
+        File orfs_full_faa
+        File dna_hmm
+        File custom_scripts_dir
+        Int itertimes
+    }
+
+    command <<<
+        python  ~{custom_scripts_dir}/iterativehmmsearch.py -q ~{orfs_full_faa} -d ~{dna_hmm} -o ./output_dna --threads 8 --iteration ~{itertimes}
+    >>>
+
+    output {
+        File dna_outputs = "./output_dna/"
+    }
+
+    runtime {
+    docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+    req_memory: "4Gi"
+    req_cpu: 8
+    maxRetries: 3
+    }
+}
+
+task rna_virusidentification {
+    input {
+        File orfs_full_faa
+        File rna_hmm
+        File custom_scripts_dir
+        Int itertimes
+    }
+
+    command <<<
+       python ~{custom_scripts_dir}/iterativehmmsearch.py  -q ~{orfs_full_faa} -d ~{rna_hmm} -o ./output_rna --threads 8 --iteration ~{itertimes}
+    >>>
+
+    output {
+        File rna_outputs = "./output_rna"
+    }
+
+    runtime {
+    docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+    req_memory: "4Gi"
+    req_cpu: 8
+    maxRetries: 3
+    }
+}
+
+task coverage_calc {
+    input {
+        File rna_output
+        File dna_output
+        String search_type = "RNA+DNA"
+        File custom_scripts_dir
+    }
+
+    command <<<
+        cp -rf ~{rna_output} ./output_rna
+        cp -rf ~{dna_output} ./output_dna
+        python  ~{custom_scripts_dir}/parse_iterhmmresult.py ~{search_type}
+        paste ./putative_viralcontigs.seqid.list ./putative_markerproteins.seqid.list > ./nucl2prot.tsv
+    >>>
+
+    output {
+        File coverage_info = "./coverage.csv"
+        File protseqidlist = "./putative_markerproteins.seqid.list"
+        File contigseqidlist = "./putative_viralcontigs.seqid.list"
+        File nucl2prot = "./nucl2prot.tsv"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 4
+        req_memory: "8Gi"
+        maxRetries: 3
+    }
+}
+
+task fetch_contigs {
+    input {
+        File contigseqidlist
+        File merged_contigs
+    }
+
+    command <<<
+        seqkit grep -f ~{contigseqidlist} ~{merged_contigs} > ./putative_viralcontigs.fna
+        seqkit fx2tab -lni ./putative_viralcontigs.fna > ./putative_viralcontigs.lenstat.tsv
+    >>>
+
+    output {
+        File fasta = "./putative_viralcontigs.fna"
+        File lenstat = "./putative_viralcontigs.lenstat.tsv"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 2
+        req_memory: "4Gi"
+        maxRetries: 3
+    }
+}
+
+task fetch_proteins {
+    input {
+        File protseqidlist
+        File all_orfs
+    }
+
+    command <<<
+        seqkit grep -f ~{protseqidlist} ~{all_orfs} > ./putative_markerproteins.faa
+        seqkit fx2tab -lni ./putative_markerproteins.faa >./putative_markerproteins.lenstat.tsv
+    >>>
+
+    output {
+        File fasta = "./putative_markerproteins.faa"
+        File lenstat = "./putative_markerproteins.lenstat.tsv"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 2
+        req_memory: "4Gi"
+        maxRetries: 3
+    }
+}
+
+task mmseqs_nuclclust {
+    input {
+        File putative_viralcontigs
+    }
+
+    command <<<
+        mkdir -p nucl_clust
+        mmseqs easy-linclust --threads 4 --min-seq-id 0.8 --cov-mode 1 -c 0.8 ~{putative_viralcontigs} nucl_clust/ANI80 tmp_nucl
+
+    >>>
+
+    output {
+        File ani80_clusrep = "nucl_clust/ANI80_rep_seq.fasta"
+        File ani80_clustable = "nucl_clust/ANI80_cluster.tsv"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 4
+        req_memory: "8Gi"
+        maxRetries: 3
+    }
+
+}
+
+task fetch_nuclrep_prot {
+    input {
+        File ani80_clusrep
+        File nucl2prot_tsv
+        File putative_markerproteins
+    }
+
+    command <<<
+        seqkit fx2tab -ni ~{ani80_clusrep} | perl -ne 'BEGIN{ %h=(); open IN, "~{nucl2prot_tsv}"; while(<IN>){ chomp; ($nucl, $prot, @none) = split; $h{$nucl} = $prot; } } chomp; print "$h{$_}\n";' > prot_of_ANI80_rep.seqid.list
+        seqkit grep -j 1 -f prot_of_ANI80_rep.seqid.list ~{putative_markerproteins} > prot_of_ANI80_rep.fasta
+    >>>
+
+    output {
+        File fasta = "prot_of_ANI80_rep.fasta"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 1
+        req_memory: "2Gi"
+        maxRetries: 3
+    }
+}
+
+task mmseqs_aaclust {
+    input {
+        File nuclrep_prot_fasta
+    }
+
+    command <<<
+        mkdir -p aa_clust
+        mmseqs easy-linclust --threads 4 --min-seq-id 0.95 --cov-mode 1 -c 0.8 ~{nuclrep_prot_fasta} aa_clust/AAI95_of_ANI80prot tmp_aa
+        if [ -e tmp_aa ]; then
+            rm -rf tmp_aa
+        fi
+    >>>
+
+    output {
+        File aai95_clustable = "aa_clust/AAI95_of_ANI80prot_cluster.tsv"
+        File aai95_clusrep = "aa_clust/AAI95_of_ANI80prot_rep_seq.fasta"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 4
+        req_memory: "8Gi"
+        maxRetries: 3
+    }
+
+}
+
+task cluster_summarize {
+    input {
+        File nucl_clustable
+        File aa_clustable
+        File custom_scripts_dir
+    }
+
+    command <<<
+        python  -u ~{custom_scripts_dir}/cluster_summarize.py ~{nucl_clustable} ~{aa_clustable}
+    >>>
+
+    output {
+        File cluster_summary = "cluster_summary.csv"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 1
+        req_memory: "2Gi"
+        maxRetries: 3
+    }
+}
+
+task blastn_nt {
+    input {
+         File putative_viralcontigs
+         File NTdb
+     }
+
+    command {
+        export BLASTDB=~{NTdb}
+        blastn -query ~{putative_viralcontigs} -out blastn_nt_results.txt -db ~{NTdb}/nt -task megablast -evalue 1E-5 -max_target_seqs 10 -outfmt '6 qseqid qlen saccver slen qstart qend sstart send evalue bitscore length pident mismatch gaps staxid ssciname scomname sblastname sskingdom staxids sscinames scomnames sblastnames sskingdoms stitle qcovs qcovhsp qcovus' -num_threads 16
+    }
+    
+    output {
+        File nt_m8_result = "blastn_nt_results.txt" 
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 16
+        req_memory: "16Gi"
+        maxRetries: 3
+    }
+}
+
+task diamond_blastx_nr {
+    input {
+        File putative_viralcontigs
+        File NRdb
+    }
+
+    command {
+        diamond blastx -q ~{putative_viralcontigs} -d ~{NRdb} -o diamond_blastx_nr_results.txt --outfmt 6 qseqid qlen sseqid slen qstart qend sstart send evalue bitscore length pident mismatch gaps staxids sscinames sskingdoms skingdoms sphylums stitle qcovhsp scovhsp --evalue 1e-5 --block-size 8.0 --index-chunks 1 --threads 12
+    }
+
+    output {
+        File nr_m8_result = "diamond_blastx_nr_results.txt"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 12
+        req_memory: "120Gi"
+        maxRetries: 3
+    }
+}
+
+task checkv {
+    input {
+        File putative_viralcontigs
+        File checkv_db
+    }
+
+    command {
+        checkv end_to_end ~{putative_viralcontigs} checkv -d ~{checkv_db} -t 8
+        rm -rf checkv/tmp
+    }
+
+    output {
+        File checkv_outdir = "checkv"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 8
+        req_memory: "16Gi"
+        maxRetries: 3
+    }
+}
+
+task hmmsearch_rdrpscan {
+    input {
+        File putative_markerproteins
+        File rdrpscan_full_hmm 
+    }
+    
+    command {
+        cat ~{putative_markerproteins} | perl -ne 'chomp; ($$a,@_)=split; print "$$a\n"'> cleaned_markerproteins.faa
+        hmmsearch -o /dev/null --noali --cpu 8 --domtblout hmmsearch_rdrpscan.domtblout ~{rdrpscan_full_hmm} cleaned_markerproteins.faa
+    }
+
+    output {
+        File domtblout = "hmmsearch_rdrpscan.domtblout"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 8
+        req_memory: "16Gi"
+        maxRetries: 3
+    }
+}
+
+task blastx_vhdb {
+    input {
+        File putative_viralcontigs
+        File vhdb
+    }
+
+    command {
+        diamond blastx -o blastx_vhdbcds_results.txt -d ~{vhdb} -q ~{putative_viralcontigs} --threads 8 --sensitive --max-target-seqs 25 --evalue 1E-5 --block-size 2.0 --index-chunks 1 --outfmt 6 qseqid qlen sseqid slen qstart qend sstart send evalue bitscore length pident mismatch gaps stitle qcovhsp scovhsp
+    }
+
+    output {
+        File vhdb_m8_result = "blastx_vhdbcds_results.txt"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 8
+        req_memory: "16Gi"
+        maxRetries: 3
+    }
+}
+
+task parse_blastresult {
+    input {
+        File nt_result
+        File nr_result
+        File vhdb_result
+        File rdrpscan_result
+        File custom_scripts_dir
+    }
+
+    command {
+        python ~{custom_scripts_dir}/parse_blastresults.py ~{nr_result} ~{nt_result} ~{vhdb_result} ~{rdrpscan_result}
+    }
+
+    output {
+        File parsed_blast_csvdir = "parsed_blastresults/"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_dda0db0fa550476b9fae59870ecec048_private:latest"
+        req_cpu: 4
+        req_memory: "4Gi"
+        maxRetries: 3
+    }
+}
+
+task summarize_tables {
+    input {
+        File nr_outcsv
+        File nt_outcsv
+        File vhdb_outcsv
+        File rdrpscan_outcsv
+        File cluster_summarize_output
+        File coverage_info
+        File contig_lenstat
+        File checkv_output
+        File custom_scripts_dir
+    }
+
+    command <<<
+      python ~{custom_scripts_dir}/summarize_tables_v2.py \
+      -con_len ~{contig_lenstat} \
+      -cover ~{coverage_info} \
+      -clu_sum ~{cluster_summarize_output} \
+      -checkv_output ~{checkv_output} \
+      -nr ~{nr_outcsv} \
+      -nt ~{nt_outcsv} \
+      -vhdb ~{vhdb_outcsv} \
+      -rdrpscan ~{rdrpscan_outcsv}
+    >>>
+
+    output {
+        File table_fullinfo = "./fullinfo.xlsx"
+        File table_vertebrate_viruses = "./vertebrate_viruses.xlsx"
+        File viruses ="./viruses.xlsx"
+        File repvertvirus_seqid = "./rep_vert_viruses.seqid.list"
+        File vertvirus_seqid = "./vert_viruses.seqid.list"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 4
+        req_memory: "8Gi"
+        maxRetries: 3
+    }
+}
+
+task summarize_sequences {
+    input {
+        File allcontigs
+        File repvertvirus_seqid
+        File vertvirus_seqid
+    }
+
+    command <<<
+        seqkit grep -j1 -f ~{repvertvirus_seqid} ~{allcontigs} > ./rep_vert_viruses.fna
+        seqkit  grep -j1 -f ~{vertvirus_seqid} ~{allcontigs} > ./vert_viruses.fna
+    >>>
+
+    output {
+        File repvertvirus_fasta = "./rep_vert_viruses.fna"
+        File vertvirus_fasta = "./vert_viruses.fna"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_bcb3214a400c4958a655f6baa95c0548_private:latest"
+        req_cpu: 1
+        req_memory: "2Gi"
+        maxRetries: 3
+    }
+}

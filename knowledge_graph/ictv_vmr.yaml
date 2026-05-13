@@ -1,0 +1,60 @@
+# ICTV VMR 阈值配置
+# 病毒属/科划界阈值
+
+Coronaviridae:
+  genus_threshold:
+    RdRp_nsp12:
+      species_aa_identity: 90.0
+      species_nt_identity: 80.0
+  family_threshold:
+    RdRp_nsp12:
+      genus_aa_identity: 75.0
+
+Flaviviridae:
+  genus_threshold:
+    NS5:
+      species_aa_identity: 84.0
+  family_threshold:
+    NS5:
+      genus_aa_identity: 70.0
+
+Paramyxoviridae:
+  genus_threshold:
+    N_protein:
+      species_aa_identity: 70.0
+  family_threshold:
+    N_protein:
+      genus_aa_identity: 60.0
+
+Rhabdoviridae:
+  genus_threshold:
+    N_protein:
+      species_aa_identity: 80.0
+  family_threshold:
+    N_protein:
+      genus_aa_identity: 70.0
+
+Orthomyxoviridae:
+  genus_threshold:
+    PB1:
+      species_aa_identity: 85.0
+  family_threshold:
+    PB1:
+      genus_aa_identity: 75.0
+
+# DNA病毒
+Herpesviridae:
+  genus_threshold:
+    DNA_pol:
+      species_aa_identity: 85.0
+  family_threshold:
+    DNA_pol:
+      genus_aa_identity: 70.0
+
+Poxviridae:
+  genus_threshold:
+    DNA_pol:
+      species_aa_identity: 90.0
+  family_threshold:
+    DNA_pol:
+      genus_aa_identity: 75.0

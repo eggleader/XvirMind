@@ -1,0 +1,64 @@
+# XvirMind 工作流 - 病毒检测工作流
+name: virus_detection
+description: "病毒检测工作流：组装 contigs → HMM鉴定 → 分类注释 → 报告"
+triggers:
+  - 病毒检测
+  - 未知病毒鉴定
+  - virus detection
+params:
+  - name: contigs
+    type: string
+    required: true
+    description: "输入组装 Contigs 文件"
+  - name: orfs
+    type: string
+    required: true
+    description: "输入 ORF 序列文件"
+  - name: sample_id
+    type: string
+    required: true
+    description: "样本ID"
+  - name: output_dir
+    type: string
+    required: false
+    description: "输出目录"
+steps:
+  # Step 1: RNA 病毒 HMM 鉴定
+  - name: rna_hmm
+    description: "RNA 病毒 RdRp HMM 鉴定"
+    tool: iterative_hmmsearch
+    params:
+      query: "${params.orfs}"
+      hmm_db: "database/HMMs/RdRp/rdrpscan_rvmt_fullv2.hmm"
+      output_dir: "${params.output_dir}/rna_virus"
+      search_type: "RNA"
+    on_error: continue
+
+  # Step 2: DNA 病毒 HMM 鉴定
+  - name: dna_hmm
+    description: "DNA 病毒标记基因 HMM 鉴定"
+    tool: iterative_hmmsearch
+    params:
+      query: "${params.orfs}"
+      hmm_db: "database/HMMs/DNA_virusRAPmarker/dnavirus_full.hmm"
+      output_dir: "${params.output_dir}/dna_virus"
+      search_type: "DNA"
+    on_error: continue
+
+  # Step 3: MMseqs2 聚类
+  - name: cluster
+    description: "序列聚类去冗余"
+    tool: mmseqs_cluster
+    params:
+      input_fasta: "${params.contigs}"
+      output_dir: "${params.output_dir}/cluster"
+    on_error: continue
+
+  # Step 4: CheckV 评估
+  - name: checkv
+    description: "CheckV 基因组评估"
+    tool: checkv_assess
+    params:
+      contigs: "${params.contigs}"
+      output_dir: "${params.output_dir}/checkv"
+    on_error: continue

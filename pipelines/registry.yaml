@@ -1,0 +1,199 @@
+version: "1.0"
+updated_at: "2026-05-13"
+owner: "xvirmind-pipeline-governance"
+
+defaults:
+  engine: "snakemake"
+  preflight:
+    require_dry_run: true
+    required_checks:
+      - "gate/gate_workflow_contract.sh"
+  conventions:
+    required_layout:
+      - "Snakefile"
+      - "config/config.yaml"
+      - "rules/"
+      - "data/"
+      - "README.md"
+    required_config_keys:
+      - "software"
+      - "database"
+    accepted_output_keys:
+      - "outdir"
+      - "wdir"
+      - "output_dir"
+
+workflows:
+  - id: "workflow1_upstream"
+    name: "上游预处理流程"
+    status: "active"
+    source:
+      mode: "external_path"
+      root: "/data/user/guojindan/Projects/Workflows/workflow1_upstream"
+      snakefile: "Snakefile"
+      config: "config/config.yaml"
+      readme: "README.md"
+    io_contract:
+      input:
+        list_key: "sample_list"
+        list_path_default: "data/samples.txt"
+        list_format: "run_id sample_id fq1 fq2"
+      output:
+        root_key: "output_dir"
+        root_default: "example"
+        key_artifacts:
+          - "assembly/{sample}/{sample}.contigs.1kb.renamed.fa"
+          - "merge/{sample}/cleanreads_r1.fq.gz"
+          - "merge/{sample}/cleanreads_r2.fq.gz"
+    dependencies: []
+    commands:
+      dry_run: "snakemake -n -s Snakefile --configfile config/config.yaml"
+      run: "snakemake -s Snakefile --configfile config/config.yaml -j {threads}"
+
+  - id: "workflow2_virusid"
+    name: "病毒鉴定流程"
+    status: "active"
+    source:
+      mode: "external_path"
+      root: "/data/user/guojindan/Projects/Workflows/workflow2_virusid"
+      snakefile: "Snakefile"
+      config: "config/config.yaml"
+      readme: "README.md"
+    io_contract:
+      input:
+        list_key: "input_list"
+        list_path_default: "data/contigs_list.txt"
+        list_format: "sample_id contigs_path"
+      output:
+        root_key: "wdir"
+        root_default: "example"
+        key_artifacts:
+          - "downstream/sequences/putative_viralcontigs/putative_viralcontigs.fna"
+          - "summary/tables/"
+          - "summary/sequences/rep_vert_viruses.fna"
+    dependencies:
+      - "workflow1_upstream"
+    upstream_requirements:
+      - "contigs from workflow1 assembly output"
+    commands:
+      dry_run: "snakemake -n -s Snakefile --configfile config/config.yaml"
+      run: "snakemake -s Snakefile --configfile config/config.yaml -j {threads}"
+
+  - id: "workflow3_hostid"
+    name: "宿主鉴定流程"
+    status: "active"
+    source:
+      mode: "external_path"
+      root: "/data/user/guojindan/Projects/Workflows/workflow3_hostid"
+      snakefile: "Snakefile"
+      config: "config/config.yaml"
+      readme: "README.md"
+    io_contract:
+      input:
+        list_key: "samplelist"
+        list_path_default: "data/samples.txt"
+        list_format: "sample_id fq1 fq2 assembly"
+      output:
+        root_key: "outdir"
+        root_default: "example"
+        key_artifacts:
+          - "final_results.xlsx"
+          - "depths.txt"
+          - "blastresult.full.txt"
+    dependencies:
+      - "workflow1_upstream"
+    upstream_requirements:
+      - "clean reads and contigs from workflow1"
+    commands:
+      dry_run: "snakemake -n -s Snakefile --configfile config/config.yaml"
+      run: "snakemake -s Snakefile --configfile config/config.yaml -j {threads}"
+
+  - id: "workflow4_kraken_bracken"
+    name: "Kraken2+Bracken 微生物鉴定流程"
+    status: "active"
+    source:
+      mode: "external_path"
+      root: "/data/user/guojindan/Projects/Workflows/workflow4_kraken_bracken"
+      snakefile: "Snakefile"
+      config: "config/config.yaml"
+      readme: "README.md"
+    io_contract:
+      input:
+        list_key: "sample_list"
+        list_path_default: "data/samples.txt"
+        list_format: "sample_id fq1 fq2"
+      output:
+        root_key: "outdir"
+        root_default: "example"
+        key_artifacts:
+          - "results/kraken2/{sample}.report"
+          - "results/summary/combined_species.txt"
+          - "results/summary/combined_genus.txt"
+          - "results/summary/combined_family.txt"
+    dependencies:
+      - "workflow1_upstream"
+    upstream_requirements:
+      - "clean reads from workflow1"
+    commands:
+      dry_run: "snakemake -n -s Snakefile --configfile config/config.yaml"
+      run: "snakemake -s Snakefile --configfile config/config.yaml -j {threads} --scheduler greedy"
+
+  - id: "workflow5_virus_quantification"
+    name: "病毒定量流程"
+    status: "active"
+    source:
+      mode: "external_path"
+      root: "/data/user/guojindan/Projects/Workflows/workflow5_virus_quantification"
+      snakefile: "Snakefile"
+      config: "config/config.yaml"
+      readme: "README.md"
+    io_contract:
+      input:
+        list_key: "sample_list"
+        list_path_default: "data/samples.txt"
+        list_format: "sample_id fq1 fq2"
+        reference_key: "reference_fasta"
+      output:
+        root_key: "outdir"
+        root_default: "example"
+        key_artifacts:
+          - "results/summary/rpm.csv"
+          - "results/summary/summary.tsv"
+          - "results/coverage/filtered.coverage"
+    dependencies:
+      - "workflow1_upstream"
+      - "workflow2_virusid"
+    upstream_requirements:
+      - "clean reads from workflow1"
+      - "viral contigs from workflow2"
+    commands:
+      dry_run: "snakemake -n -s Snakefile --configfile config/config.yaml"
+      run: "snakemake -s Snakefile --configfile config/config.yaml -j {threads}"
+
+  - id: "workflow6_virus_annotation"
+    name: "病毒注释流程"
+    status: "active"
+    source:
+      mode: "external_path"
+      root: "/data/user/guojindan/Projects/Workflows/workflow6_virus_annotation"
+      snakefile: "Snakefile"
+      config: "config/config.yaml"
+      readme: "README.md"
+    io_contract:
+      input:
+        fasta_key: "input_fasta"
+        taxonomy_key: "taxonomy_tsv"
+      output:
+        root_key: "outdir"
+        root_default: "example"
+        key_artifacts:
+          - "results/summary/annotation_summary.csv"
+          - "results/summary/consistency_report.tsv"
+          - "results/genbank/*.gbk"
+    dependencies:
+      - "workflow2_virusid"
+    upstream_requirements:
+      - "identified viral contigs from workflow2"
+    commands:
+      dry_run: "snakemake -n -s Snakefile --configfile config/config.yaml"
+      run: "snakemake -s Snakefile --configfile config/config.yaml -j {threads}"

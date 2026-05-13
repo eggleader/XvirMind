@@ -1,0 +1,67 @@
+# XvirMind Downstream Snakefile
+# 下游病毒鉴定流程: M5 -> M6 -> M7 -> M8
+# 输入: upstream流程的组装结果
+
+# ============================================================
+# 配置
+# ============================================================
+configfile: "snakemake/config/config.yaml"
+
+# 导入样本列表解析
+from pathlib import Path
+
+with Path(config['sample_list']).open() as fd:
+    fcontent = fd.read()
+
+RUN_INDEX = { x[0]:x[2:] for x in list(map(lambda x: x.split(), fcontent.splitlines()))}
+SAMPLE_TO_RUNS = { x[1]:[] for x in list(map(lambda x: x.split(), fcontent.splitlines()))}
+for line in fcontent.splitlines():
+    run, sample, *_ = line.split()
+    SAMPLE_TO_RUNS[sample].append(run)
+
+SAMPLES = list(SAMPLE_TO_RUNS.keys())
+OUTPUT_DIR = config['output_dir']
+
+# ============================================================
+# 下游分析规则
+# ============================================================
+include: "snakemake/rules/M5_classify.smk"
+include: "snakemake/rules/M6_ictv.smk"
+include: "snakemake/rules/M7_filter.smk"
+include: "snakemake/rules/M8_report.smk"
+include: "snakemake/rules/summarize.smk"
+
+# ============================================================
+# 最终输出规则
+# ============================================================
+rule all_downstream:
+    """下游流程最终输出"""
+    input:
+        # M5 ORF预测
+        orfs = expand("{output_dir}/VirusIdentification/M5_classify/{sample}/{sample}.faa", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        # M5 分类
+        rna_coverage = expand("{output_dir}/VirusIdentification/M5_classify/{sample}/rna_hmm/coverage.csv", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        dna_coverage = expand("{output_dir}/VirusIdentification/M5_classify/{sample}/dna_hmm/coverage.csv", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        viral_contigs = expand("{output_dir}/VirusIdentification/M5_classify/{sample}/viral_contigs.fna", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        # M5 CheckV
+        checkv_quality = expand("{output_dir}/VirusIdentification/M5_classify/{sample}/checkv/quality_summary.tsv", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        # M6 ICTV
+        genus = expand("{output_dir}/VirusIdentification/M6_ictv/{sample}_genus.tsv", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        family = expand("{output_dir}/VirusIdentification/M6_ictv/{sample}_family.tsv", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        classification = expand("{output_dir}/VirusIdentification/M6_ictv/{sample}_classification_summary.tsv", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        # M7 过滤
+        filtered = expand("{output_dir}/VirusIdentification/M7_filter/{sample}_filtered.tsv", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        evidence = expand("{output_dir}/VirusIdentification/M7_filter/{sample}_evidence.json", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        # M8 Summary tables (按reference pipeline格式)
+        fullinfo = expand("{output_dir}/VirusIdentification/summary/tables/{sample}_fullinfo.xlsx", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        vert_viruses = expand("{output_dir}/VirusIdentification/summary/tables/{sample}_vertebrate_viruses.xlsx", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        viruses = expand("{output_dir}/VirusIdentification/summary/tables/{sample}_viruses.xlsx", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        rep_seqid = expand("{output_dir}/VirusIdentification/summary/sequences/{sample}_rep_vert_viruses.seqid.list", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        vert_seqid = expand("{output_dir}/VirusIdentification/summary/sequences/{sample}_vert_viruses.seqid.list", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        rep_fasta = expand("{output_dir}/VirusIdentification/summary/sequences/{sample}_rep_vert_viruses.fna", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        vert_fasta = expand("{output_dir}/VirusIdentification/summary/sequences/{sample}_vert_viruses.fna", sample=SAMPLES, output_dir=OUTPUT_DIR),
+        # M_summary 汇总结果
+        m_summary = os.path.join(OUTPUT_DIR, 'VirusIdentification', 'M5_M8_summary', 'virus_summary.tsv'),
+        m_json_summary = os.path.join(OUTPUT_DIR, 'VirusIdentification', 'M5_M8_summary', 'virus_summary.json'),
+    message:
+        "下游流程完成！"

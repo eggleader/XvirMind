@@ -1,0 +1,1 @@
+test_sample test_sample data/test_sample_R1.fastq.gz data/test_sample_R2.fastq.gz

@@ -1,0 +1,38 @@
+# XvirMind 工作流 - 质控工作流
+name: quality_check
+description: "质量控制工作流：fastp质控 → seqkit统计 → multiqc汇总"
+triggers:
+  - 质控
+  - 质量检查
+  - QC
+  - quality check
+params:
+  - name: input_r1
+    type: string
+    required: true
+    description: "输入 FASTQ R1 文件"
+  - name: input_r2
+    type: string
+    required: true
+    description: "输入 FASTQ R2 文件"
+  - name: output_dir
+    type: string
+    required: false
+    description: "输出目录"
+steps:
+  - name: fastp_qc
+    description: "fastp 质控"
+    tool: fastp_qc
+    params:
+      fq1: "${params.input_r1}"
+      fq2: "${params.input_r2}"
+      output_dir: "${params.output_dir}/fastp"
+    on_error: abort
+
+  - name: seqkit_stats
+    description: "seqkit 统计"
+    tool: seqkit_stats
+    params:
+      file: "${fastp_qc.output}"
+      output: "${params.output_dir}/stats.txt"
+    on_error: continue

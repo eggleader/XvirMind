@@ -1,0 +1,14 @@
+# XvirMind Upstream Snakefile
+# 上游预处理流程: U1 -> U2 -> U3 -> U4 -> U5 -> U6
+# fastp -> prinseq -> bowtie2(rRNA去除) -> merge -> megahit -> rename
+
+# ============================================================
+# 配置
+# ============================================================
+configfile: "snakemake/config/config.yaml"
+
+include: "snakemake/rules/upstream.smk"
+
+# ============================================================
+# Upstream 最终输出
+# ============================================================

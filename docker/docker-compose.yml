@@ -1,0 +1,24 @@
+# XvirMind Docker Compose 配置
+
+version: '3.8'
+
+services:
+  xvirmin:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: xvirmin/bioagent:latest
+    container_name: xvirmin
+    volumes:
+      - ../data:/app/data
+      - ../reports:/app/reports
+      - ../output:/app/output
+      - ../database:/app/database
+      - ../Database:/app/Database
+    environment:
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - LLM_MODEL=qwen3:4b
+      - PYTHONPATH=/app
+    network_mode: host
+    restart: unless-stopped
+    shm_size: '256gb'

@@ -1,0 +1,1 @@
+sampleA /path/to/input_1 /path/to/input_2

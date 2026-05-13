@@ -1,0 +1,223 @@
+# XvirMind Snakemake 配置文件
+# 用于宏转录组未知病毒自动鉴定系统
+# 软件统一安装在: /data/user/guojindan/softwares/xvirmin
+
+# ============================================================
+# 样本和输入配置
+# ============================================================
+# 样本列表文件 (格式: run_id sample_id fq1 fq2)
+sample_list: "data/samples.txt"
+
+# 输出根目录
+output_dir: "results"
+
+# ============================================================
+# 软件路径配置
+# 统一安装目录: /data/user/guojindan/softwares/xvirmin
+# ============================================================
+software:
+  # 基础工具
+  python: "/data/user/guojindan/softwares/xvirmin/bin/python"
+  seqkit: "/data/user/guojindan/softwares/xvirmin/bin/seqkit"
+
+  # 质控
+  fastp: "/data/user/guojindan/softwares/xvirmin/bin/fastp"
+  prinseq: "/data/user/guojindan/softwares/xvirmin/bin/prinseq-lite.pl"
+
+  # 组装
+  megahit: "/data/user/guojindan/softwares/xvirmin/bin/megahit"
+
+  # ORF预测 (EMBOSS getorf)
+  getorf: "/data/user/guojindan/softwares/xvirmin/bin/_getorf"
+
+  # HMMER
+  hmmsearch: "/data/user/guojindan/softwares/xvirmin/bin/hmmsearch"
+  hmmbuild: "/data/user/guojindan/softwares/xvirmin/bin/hmmbuild"
+
+  # 比对工具
+  bowtie2: "/data/user/guojindan/softwares/xvirmin/bin/bowtie2"
+  bowtie2_build: "/data/user/guojindan/softwares/xvirmin/bin/bowtie2-build"
+  samtools: "/data/user/guojindan/softwares/xvirmin/bin/samtools"
+  minimap2: "/data/user/guojindan/softwares/xvirmin/bin/minimap2"
+
+  # 聚类/比对
+  mmseqs: "/data/user/guojindan/softwares/xvirmin/bin/mmseqs"
+  diamond: "/data/user/guojindan/softwares/xvirmin/bin/diamond"
+  blastn: "/data/user/guojindan/softwares/xvirmin/bin/blastn"
+  makeblastdb: "/data/user/guojindan/softwares/xvirmin/bin/makeblastdb"
+  cdhit: "/data/user/guojindan/softwares/xvirmin/bin/cd-hit"
+
+  # 分类
+  kraken2: "/data/user/guojindan/softwares/xvirmin/bin/kraken2"
+  taxonkit: "/data/user/guojindan/softwares/xvirmin/bin/taxonkit"
+
+  # 病毒鉴定
+  checkv: "/data/user/guojindan/softwares/xvirmin/bin/checkv"
+
+# ============================================================
+# 数据库路径配置
+# 统一管理目录: /data/user/guojindan/Projects/XvirMind/database
+# ============================================================
+database:
+  # HMM 数据库 (RdRp和DNA病毒标记基因)
+  rdrp_hmm: "database/HMMs/RdRp/rdrpscan_rvmt_fullv2.hmm"
+  rdrp_hmm_full: "database/HMMs/RdRp/rdrpscan_full.hmm"
+  dna_hmm: "database/HMMs/DNA_virusRAPmarker/dnavirus_full.hmm"
+
+  # EukaMarker (宿主/真核生物标记)
+  eukamarker_bowtie2: "/data/user/guojindan/Databases/bowtie2_index/euka_marker"
+  eukamarker_blast: "database/Host_MT_identification/EukaMarker_blastdb/EukaMarker"
+  eukamarker_taxonomy: "database/host/EukaMarker_taxonomy/full.csv"
+
+  # rRNA 去除数据库 (Bowtie2格式)
+  rrna_bowtie2: "/data/user/guojindan/Databases/bowtie2_index/euka_marker"
+
+  # CheckV 基因组评估
+  checkv_db: "database/checkv/checkv-db-v1.5"
+
+  # Kraken2 分类数据库
+  kraken2_db: "database/kraken2/Standard_20240112"
+
+  # NT 核苷酸数据库
+  #nt_db: "database/nt/nt.304"
+  nt_db: "database/nt/CoreNT/core_ntls"
+
+  # NR 蛋白数据库 (Diamond格式)
+  nr_db: "database/nr/nr.dmnd"
+
+  # VirusHostDB 宿主预测
+  virushostdb: "database/virushostdb/virushostdb.formatted.cds.dmnd"
+
+# ============================================================
+# 脚本路径配置
+# 统一管理目录: /data/user/guojindan/Projects/XvirMind/scripts
+# ============================================================
+scripts:
+  # 病毒鉴定核心脚本
+  iterativehmmsearch: "/data/user/guojindan/Projects/XvirMind/scripts/iterativehmmsearch.py"
+  parse_iterhmmresult: "/data/user/guojindan/Projects/XvirMind/scripts/parse_iterhmmresult.py"
+  parse_blastresult: "/data/user/guojindan/Projects/XvirMind/scripts/parse_blastresult.py"
+  cluster_summarize: "/data/user/guojindan/Projects/XvirMind/scripts/cluster_summarize.py"
+  table_summarize: "/data/user/guojindan/Projects/XvirMind/scripts/table_summarize.py"
+
+  # 下游分析脚本
+  aggregate_evidence: "/data/user/guojindan/Projects/XvirMind/scripts/aggregate_evidence.py"
+  false_positive_filter: "/data/user/guojindan/Projects/XvirMind/scripts/false_positive_filter.py"
+  generate_report: "/data/user/guojindan/Projects/XvirMind/scripts/generate_report.py"
+  ictv_classifier: "/data/user/guojindan/Projects/XvirMind/scripts/ictv_classifier.py"
+
+  # 宿主鉴定脚本
+  result_summarize: "/data/user/guojindan/Projects/XvirMind/scripts/result_summarize.py"
+
+# ============================================================
+# 知识图谱路径
+# ============================================================
+knowledge_graph:
+  ictv_thresholds: "knowledge_graph/ictv_vmr.yaml"
+  virus_taxonomy: "knowledge_graph/virus_taxonomy.yaml"
+  gene_annotations: "knowledge_graph/gene_annotations.yaml"
+
+# ============================================================
+# 资源参数
+# ============================================================
+resource:
+  fastp:
+    cpu: 8
+  prinseq:
+    cpu: 4
+  bowtie2:
+    cpu: 12
+  megahit:
+    cpu: 16
+  rna_hmmsearch:
+    cpu: 8
+  dna_hmmsearch:
+    cpu: 8
+  mmseqs:
+    cpu: 8
+  blastn:
+    cpu: 16
+  diamond:
+    cpu: 16
+  checkv:
+    cpu: 8
+  kraken2:
+    cpu: 12
+
+resources:
+  default_threads: 8
+  max_memory_gb: 256
+  temp_dir: "/tmp/xvirmin"
+
+# ============================================================
+# 上游流程参数 (U1-U6)
+# ============================================================
+params:
+  # U1 fastp 参数
+  fastp: "-q 20 -l 50 --detect_adapter_for_pe --cut_front --cut_tail --cut_window_size 4 --cut_mean_quality 20"
+
+  # U2 prinseq 参数
+  prinseq: "-lc_entropy=0.25 -lc_duples=50 -min_qual_avg=20 -min_len=50"
+
+  # U3 bowtie2 参数 (rRNA去除)
+  bowtie2: "--very-sensitive-local"
+
+  # U5 megahit 参数
+  megahit: "--memory 20000000000 --min-count 2 --k-min 27 --k-max 141 --k-step 12"
+
+  # M1 质控 (保留兼容)
+  quality_phred: 20
+  length_required: 50
+  detect_adapter: true
+
+  # M2 宿主去除
+  host_species: "human"
+
+  # M3 组装
+  min_contig_len: 300
+  k_min: 21
+  k_max: 141
+  k_step: 12
+  megahit_memory: 20  # GB
+
+  # M3b ORF 预测
+  min_orf_size: 600
+
+  # M3a Kraken2
+  kraken_confidence: 0.3
+
+  # M5 分类
+  blastx_evalue: "1e-5"
+  blastn_evalue: "1e-10"
+  diamond_identity: 50
+  hmm_evalue: "1e-10"
+
+  # 迭代HMM参数
+  iteration_time: 5
+  rna_search_mode: "sensitive"  # fast or sensitive
+
+  # M6 ICTV 阈值
+  ictv:
+    species_aa_identity: 90.0
+    genus_aa_identity: 40.0
+    family_aa_identity: 20.0
+
+  # M7 过滤
+  checkv_quality: "high"
+  min_coverage: 5
+  min_depth: 10
+  min_reads: 10
+
+# ============================================================
+# 规则控制（用于跳过某些模块）
+# ============================================================
+rules:
+  skip_M2_hostremoval: false
+  skip_M3a_kraken: false
+  skip_M4_coverage: false
+
+# ============================================================
+# 搜索类型控制
+# ============================================================
+search:
+  viral_type: "RNA+DNA"  # RNA, DNA, or RNA+DNA

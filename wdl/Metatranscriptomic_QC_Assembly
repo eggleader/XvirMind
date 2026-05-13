@@ -1,0 +1,251 @@
+version 1.0
+
+workflow upstream_filtering {
+    input{
+        Array[File] fq1_paths
+        Array[File] fq2_paths
+        File bowtie2db_path
+        String sample_id
+    }
+
+    scatter (i in range(length(fq1_paths))) {
+
+        call fetch_seqrunid {
+            input:
+                fq1 = fq1_paths[i]
+        }
+
+        call fastp {
+            input:
+                fq1 = fq1_paths[i],
+                fq2 = fq2_paths[i],
+                seqrun = fetch_seqrunid.seqrun_id
+        }
+        call bowtie2 {
+            input:
+                fq1 = fastp.cleanreads1,
+                fq2 = fastp.cleanreads2,
+                bowtie2db_path = bowtie2db_path,
+                seqrun = fetch_seqrunid.seqrun_id
+        }
+    }
+
+    call merge_cleanreads {
+        input:
+            cleanreads_r1 = bowtie2.cleanreads1,
+            cleanreads_r2 = bowtie2.cleanreads2,
+            sample_id = sample_id
+    }
+
+    call megahit {
+        input:
+            merged_r1 = merge_cleanreads.merged_r1,
+            merged_r2 = merge_cleanreads.merged_r2,
+            sample = sample_id
+    }
+   call add_name_contig {
+   input:
+       snlong = sample_id,
+       contig_fasta = megahit.contigs
+   }
+   call getorf{
+   input:
+       snlong = sample_id,
+       contig_fasta = add_name_contig.out
+   }
+    output {
+        File merged_r1 = merge_cleanreads.merged_r1
+        File merged_r2 = merge_cleanreads.merged_r2
+        File assembled_addname_contigs = add_name_contig.out
+        Array[File] fastp_stats = fastp.fastp_stats
+        Array[File] bowtie2_stats  = bowtie2.bowtie2_stats
+        File contigs_stats  = megahit.contigs_stats
+        File merge_reads_stats  = megahit.merge_reads_stats
+        File protein = getorf.protein
+    }
+}
+
+task fetch_seqrunid {
+    input {
+        File fq1
+    }
+
+    command <<<
+        basename=$(basename ~{fq1})
+        seqrun_id=$(echo $basename | sed -E 's/(_1\.fq\.gz|_1\.fastq\.gz|.R1\.fq\.gz)$//')
+        echo $seqrun_id
+    >>>
+
+    output {
+        String seqrun_id = read_string(stdout())
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/renzirui_ca7ae14b6dc24260bc5d8ca5773812f0_private:latest"
+        req_cpu: 1
+        req_memory: "1Gi"
+        maxRetries: 3
+    }
+}
+
+task fastp {
+    input {
+        File fq1
+        File fq2
+        String seqrun
+    }
+    
+    command <<<
+        fastp --detect_adapter_for_pe --dedup --dup_calc_accuracy 3 --dont_eval_duplication \
+        --qualified_quality_phred 20 --n_base_limit 5 --average_qual 20 --length_required 50 \
+        --low_complexity_filter --correction --thread 8 \
+        -i ~{fq1} -o ~{seqrun}_r1.fastp.fq.gz \
+        -I ~{fq2} -O ~{seqrun}_r2.fastp.fq.gz \
+        --json ~{seqrun}.json \
+        --html ~{seqrun}.html
+        seqkit stats ~{seqrun}_r1.fastp.fq.gz  ~{seqrun}_r2.fastp.fq.gz > ~{seqrun}_fastp.stats
+    >>>
+
+    output {
+        File cleanreads1 = "~{seqrun}_r1.fastp.fq.gz"
+        File cleanreads2 = "~{seqrun}_r2.fastp.fq.gz"
+        File html = "~{seqrun}.html"
+        File json = "~{seqrun}.json"
+        File fastp_stats = "~{seqrun}_fastp.stats"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/renzirui_ca7ae14b6dc24260bc5d8ca5773812f0_private:latest"
+        req_cpu: 8
+        req_memory: "30Gi"
+        maxRetries: 3
+    }
+}
+
+task bowtie2 {
+    input {
+        File fq1
+        File fq2
+        String seqrun
+        File bowtie2db_path
+    }
+
+    command <<<
+        bowtie2 --local --threads 8 -1 ~{fq1} -2 ~{fq2} -x ~{bowtie2db_path}/zhongda_rRNAdb \
+            -S ~{seqrun}.rRNA.sam --un-conc-gz ~{seqrun}
+        mv ~{seqrun}.1 ~{seqrun}.cleanreads.1.fq.gz
+        mv ~{seqrun}.2 ~{seqrun}.cleanreads.2.fq.gz
+        rm -f ~{seqrun}.rRNA.sam
+        seqkit stats ~{seqrun}.cleanreads.1.fq.gz  ~{seqrun}.cleanreads.2.fq.gz > ~{seqrun}_bowtie2.stats
+    >>>
+
+    output {
+        File cleanreads1 = "~{seqrun}.cleanreads.1.fq.gz"
+        File cleanreads2 = "~{seqrun}.cleanreads.2.fq.gz"
+        File bowtie2_stats = "~{seqrun}_bowtie2.stats"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/renzirui_ca7ae14b6dc24260bc5d8ca5773812f0_private:latest"
+        req_cpu: 8
+        req_memory: "30Gi"
+        maxRetries: 3
+    }
+
+    
+}
+
+
+task merge_cleanreads {
+    input {
+        Array[File] cleanreads_r1
+        Array[File] cleanreads_r2
+        String sample_id
+    }
+
+    command {
+        cat ~{sep=' ' cleanreads_r1} > ~{sample_id}_r1.fq.gz
+        cat ~{sep=' ' cleanreads_r2} > ~{sample_id}_r2.fq.gz
+    }
+
+    output {
+        File merged_r1 = "~{sample_id}_r1.fq.gz"
+        File merged_r2 = "~{sample_id}_r2.fq.gz"
+    }
+    
+    runtime {
+        docker_url: "stereonote_hpc/stereonote_non_conda_git:latest"
+        req_cpu: 1
+        req_memory: "10Gi"
+        maxRetries: 3
+    }
+}
+
+task megahit {
+    input {
+        File merged_r1
+        File merged_r2
+        String sample
+    }
+
+    command <<<
+        megahit --memory 20000000000 --min-contig-len 300 -t 12 --out-dir ./megahit --out-prefix ~{sample} -1 ~{merged_r1} -2 ~{merged_r2}
+        seqkit stats ./megahit/~{sample}.contigs.fa  > ~{sample}.contigs.stats
+        seqkit stats ~{merged_r1}  ~{merged_r2} > ~{sample}.merge_reads.stats 
+    >>>
+
+    output {
+        File contigs = "./megahit/~{sample}.contigs.fa"
+        File contigs_stats = "~{sample}.contigs.stats"
+        File merge_reads_stats = "~{sample}.merge_reads.stats"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/renzirui_ca7ae14b6dc24260bc5d8ca5773812f0_private:latest"
+        req_cpu: 12
+        req_memory: "80Gi"
+        maxRetries: 3
+    }
+}
+ task add_name_contig {
+    input {
+        File contig_fasta
+        String snlong
+    }
+
+    command {
+      perl -pe 's/^>/>~{snlong}-/' ~{contig_fasta} > ~{basename(contig_fasta,".fa")}_addname.fna
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_a068d18187f44319b6ac3b18056cb952_private:latest"
+        req_memory: "4Gi"
+        req_cpu: 2
+        maxRetries: 3
+    }
+
+    output {
+         File out = "${basename(contig_fasta,".fa")}_addname.fna"
+    } 
+}
+task getorf {
+    input {
+        File contig_fasta
+        String snlong
+    }
+
+    command <<<
+        getorf -sequence ~{contig_fasta} ./~{snlong}.faa -minsize 600
+    >>>
+
+    output {
+        File protein = "./${snlong}.faa"
+    }
+
+    runtime {
+        docker_url: "stereonote_hpc/shipeibo_a1caa5501a5e42449b4dbd3c481fe93e_private:latest"
+        req_cpu: 2
+        req_memory: "4Gi"
+        maxRetries: 3
+    }
+}

@@ -1,0 +1,96 @@
+# XvirMind 工作流 - 宏转录组分析主流程
+name: metatranscriptome_analysis
+description: "宏转录组分析：质控 → 组装 → ORF预测 → 病毒鉴定"
+triggers:
+  - 宏转录组分析
+  - 病毒检测
+  - 完整流程
+  - metatranscriptome
+params:
+  - name: input_r1
+    type: string
+    required: true
+    description: "输入 FASTQ R1 文件"
+  - name: input_r2
+    type: string
+    required: true
+    description: "输入 FASTQ R2 文件"
+  - name: sample_id
+    type: string
+    required: true
+    description: "样本ID"
+  - name: output_dir
+    type: string
+    required: false
+    description: "输出目录"
+steps:
+  # Step 1: 质控
+  - name: fastp_qc
+    description: "fastp 质控 - 接头去除、质量过滤、去重复"
+    tool: fastp_qc
+    params:
+      fq1: "${params.input_r1}"
+      fq2: "${params.input_r2}"
+      output_dir: "${params.output_dir}/fastp"
+    on_error: abort
+
+  # Step 2: 组装
+  - name: megahit_assembly
+    description: "MEGAHIT de novo 组装"
+    tool: megahit_assembly
+    params:
+      r1: "${fastp_qc.output}"
+      r2: "${params.output_dir}/fastp/placeholder"  # 需修改
+      output_dir: "${params.output_dir}/megahit"
+    on_error: continue
+
+  # Step 3: ORF 预测
+  - name: getorf_predict
+    description: "getorf ORF 预测"
+    tool: getorf_predict
+    params:
+      contigs: "${megahit_assembly.output}"
+      sample_id: "${params.sample_id}"
+      output: "${params.output_dir}/orf_prediction"
+    on_error: continue
+
+  # Step 4: HMM 病毒鉴定 (RNA)
+  - name: rna_hmm_search
+    description: "RNA 病毒 HMM 鉴定"
+    tool: iterative_hmmsearch
+    params:
+      query: "${getorf_predict.output}"
+      hmm_db: "database/HMMs/RdRp/rdrpscan_rvmt_fullv2.hmm"
+      output_dir: "${params.output_dir}/rna_hmm"
+      search_type: "RNA"
+    on_error: continue
+
+  # Step 5: HMM 病毒鉴定 (DNA)
+  - name: dna_hmm_search
+    description: "DNA 病毒 HMM 鉴定"
+    tool: iterative_hmmsearch
+    params:
+      query: "${getorf_predict.output}"
+      hmm_db: "database/HMMs/DNA_virusRAPmarker/dnavirus_full.hmm"
+      output_dir: "${params.output_dir}/dna_hmm"
+      search_type: "DNA"
+    on_error: continue
+
+  # Step 6: MMseqs2 聚类
+  - name: mmseqs_cluster
+    description: "MMseqs2 序列聚类去冗余"
+    tool: mmseqs_cluster
+    params:
+      input_fasta: "${megahit_assembly.output}"
+      output_dir: "${params.output_dir}/mmseqs"
+      cluster_type: "nucleotide"
+    on_error: continue
+
+  # Step 7: CheckV 评估
+  - name: checkv_assess
+    description: "CheckV 病毒基因组评估"
+    tool: checkv_assess
+    params:
+      contigs: "${mmseqs_cluster.output}"
+      output_dir: "${params.output_dir}/checkv"
+    on_error: continue

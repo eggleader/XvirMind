@@ -1,0 +1,59 @@
+# 病毒分类层次结构
+# NCBI Taxonomy ID 与 ICTV 分类对应
+
+viruses:
+  # RNA病毒
+  - taxid: 10239
+    name: "Riboviria"
+    rank: realm
+    description: "所有RNA病毒"
+
+  - taxid: 2559587
+    name: "Orthornavirae"
+    rank: kingdom
+    description: "正RNA病毒"
+
+  - taxid: 76904
+    name: "Pisuviricota"
+    rank: phylum
+
+  - taxid: 33083
+    name: "Pisoniviricetes"
+    rank: class
+
+  - taxid: 76892
+    name: "Nidovirales"
+    rank: order
+
+  - taxid: 11158
+    name: "Coronaviridae"
+    rank: family
+
+  - taxid: 2508986
+    name: "Betacoronavirus"
+    rank: genus
+
+  - taxid: 2697049
+    name: "Sarbecovirus"
+    rank: subgenus
+
+  - taxid: 694002
+    name: "SARS-CoV-2"
+    rank: species
+
+  # DNA病毒
+  - taxid: 10239
+    name: "Varidnaviria"
+    rank: realm
+
+  - taxid: 2488975
+    name: "Bamfordvirae"
+    rank: kingdom
+
+  - taxid: 2498770
+    name: "Pokkesviricota"
+    rank: phylum
+
+  - taxid: 501245
+    name: "Crocodilia"
+    rank: order

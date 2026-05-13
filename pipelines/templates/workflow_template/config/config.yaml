@@ -1,0 +1,14 @@
+sample_list: "data/samples.txt"
+outdir: "example"
+
+software:
+  python: "/path/to/python"
+
+database:
+  example_db: "/path/to/database"
+
+threads:
+  main: 4
+
+params:
+  example_threshold: 0.5

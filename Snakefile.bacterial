@@ -1,0 +1,50 @@
+# XvirMind Bacterial Identification Snakefile
+# 细菌鉴定流程: B1 Kraken2 微生物分类
+# 使用 Kraken2 Standard 数据库进行细菌和微生物鉴定
+#
+# 使用方法:
+#   snakemake -s Snakefile.bacterial --configfile snakemake/config/config.yaml
+
+# ============================================================
+# 配置
+# ============================================================
+configfile: "snakemake/config/config.yaml"
+
+# 导入样本列表解析
+from pathlib import Path
+
+with Path(config['sample_list']).open() as fd:
+    fcontent = fd.read()
+
+RUN_INDEX = { x[0]:x[2:] for x in list(map(lambda x: x.split(), fcontent.splitlines()))}
+SAMPLE_TO_RUNS = { x[1]:[] for x in list(map(lambda x: x.split(), fcontent.splitlines()))}
+for line in fcontent.splitlines():
+    run, sample, *_ = line.split()
+    SAMPLE_TO_RUNS[sample].append(run)
+
+SAMPLES = list(SAMPLE_TO_RUNS.keys())
+RUNS = list(RUN_INDEX.keys())
+OUTPUT_DIR = config['output_dir']
+
+# ============================================================
+# 细菌鉴定规则
+# ============================================================
+include: "snakemake/rules/B1_kraken.smk"
+
+# ============================================================
+# 最终输出规则
+# ============================================================
+rule all_bacterial:
+    """细菌鉴定流程最终输出"""
+    input:
+        # B1 Kraken2 分类结果
+        kraken_reports = expand(os.path.join(config['output_dir'], 'MicrobialIdentification', 'B1_kraken2', '{run}', 'kraken2.report.txt'), run=RUNS),
+        bacteria_reports = expand(os.path.join(config['output_dir'], 'MicrobialIdentification', 'B1_kraken2', '{run}', 'bacteria.report.txt'), run=RUNS),
+        species_reports = expand(os.path.join(config['output_dir'], 'MicrobialIdentification', 'B1_kraken2', '{run}', 'species.report.txt'), run=RUNS),
+        # B1.2 汇总结果
+        summary = os.path.join(config['output_dir'], 'MicrobialIdentification', 'summary', 'all_samples_kraken2_summary.txt'),
+        bacteria_summary = os.path.join(config['output_dir'], 'MicrobialIdentification', 'summary', 'bacteria_summary.txt'),
+        species_summary = os.path.join(config['output_dir'], 'MicrobialIdentification', 'summary', 'species_summary.txt'),
+        json_summary = os.path.join(config['output_dir'], 'MicrobialIdentification', 'summary', 'b1_summary.json'),
+    message:
+        "细菌鉴定流程完成！"

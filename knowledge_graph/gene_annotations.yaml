@@ -1,0 +1,60 @@
+# 病毒基因功能注释
+
+genes:
+  # RNA依赖性RNA聚合酶
+  RdRp:
+    full_name: "RNA-dependent RNA polymerase"
+    function: "病毒RNA复制和转录"
+    location: "非结构蛋白 nsp12"
+    conserved_domain: "RNA_pol_RNAdep"
+    icdv_marker: true
+    family_threshold: 75.0
+    genus_threshold: 90.0
+
+  # NS5 蛋白 (Flaviviridae)
+  NS5:
+    full_name: "Non-structural protein 5"
+    function: "RNA聚合酶和甲基转移酶"
+    location: "病毒非结构蛋白"
+    icdv_marker: true
+    family_threshold: 70.0
+    genus_threshold: 84.0
+
+  # 核蛋白
+  N_protein:
+    full_name: "Nucleocapsid protein"
+    function: "包裹病毒RNA，形成核衣壳"
+    location: "结构蛋白"
+    icdv_marker: true
+    family_threshold: 60.0
+    genus_threshold: 70.0
+
+  # 衣壳蛋白
+  CP:
+    full_name: "Coat protein / Capsid protein"
+    function: "病毒颗粒组装，介导细胞入侵"
+    location: "结构蛋白"
+    icdv_marker: false
+
+  # 刺突蛋白
+  Spike:
+    full_name: "Spike glycoprotein"
+    function: "介导病毒与宿主受体结合和膜融合"
+    location: "包膜蛋白"
+    icdv_marker: false
+
+  # DNA聚合酶
+  DNA_pol:
+    full_name: "DNA-dependent DNA polymerase"
+    function: "病毒DNA复制"
+    location: "非结构蛋白"
+    icdv_marker: true
+    family_threshold: 70.0
+    genus_threshold: 85.0
+
+  # 糖蛋白
+  G:
+    full_name: "Glycoprotein"
+    function: "病毒出胞，免疫逃逸"
+    location: "包膜蛋白"
+    icdv_marker: false

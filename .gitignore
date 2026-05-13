@@ -1,0 +1,47 @@
+# ---- VCS ----
+.git/
+
+# ---- Python ----
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+
+# ---- Bioinformatics heavy data/results ----
+database/
+Databases/
+results/
+logs/
+.snakemake/
+
+# ---- Conda / env ----
+.venv/
+venv/
+.env
+.env.*
+
+# ---- Large artifacts ----
+*.bam
+*.sam
+*.cram
+*.fq
+*.fastq
+*.fq.gz
+*.fastq.gz
+*.fa
+*.fasta
+*.fna
+*.faa
+*.dmnd
+*.hmm
+*.db
+*.sqlite
+*.xlsx
+*.pdf
+
+# ---- OS / IDE ----
+.DS_Store
+.idea/
+.vscode/

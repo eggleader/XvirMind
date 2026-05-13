@@ -1,0 +1,99 @@
+# XvirMind Agent 配置示例
+# 复制此文件为 config.yaml 并根据实际情况修改
+
+# Agent 配置
+agent:
+  name: "XvirMind"
+  enable_planner: false
+  planner_threshold: 2
+  max_tool_rounds: 15
+  command_timeout: 3600
+
+# LLM 配置
+llm:
+  base_url: "http://localhost:11434"
+  model: "qwen3:4b"
+  temperature: 0.7
+  timeout: 120
+  api_key: ""
+
+# Docker 配置
+docker:
+  enable: false
+  image: "xvirmin/bioagent:latest"
+  network: "host"
+  shm_size: "256gb"
+
+# 多 Agent 配置
+multi_agent:
+  enable: true
+  calibration_enable: true
+  ask:
+    max_rounds: 3
+  plan:
+    validate_dataflow: true
+  craft:
+    max_tool_rounds: 15
+    retry_on_fail: true
+
+# 路径配置
+paths:
+  tools_dir: "tools"
+  scripts_dir: "scripts"
+  knowledge_dir: "knowledge"
+  workflow_dir: "workflow"
+  knowledge_graph_dir: "knowledge_graph"
+  database_dir: "database"
+  wdl_dir: "wdl"
+  reports_dir: "reports"
+  output_dir: "output"
+  example_dir: "example"
+
+# 工具路径（空值表示使用系统默认 PATH）
+tools:
+  seqkit: ""
+  fastp: ""
+  fastqc: ""
+  multiqc: ""
+  megahit: ""
+  spades: ""
+  bowtie2: ""
+  bowtie2_build: ""
+  minimap2: ""
+  samtools: ""
+  diamond: ""
+  blastn: ""
+  kraken2: ""
+  hmmsearch: ""
+  hmmbuild: ""
+  hmmpress: ""
+  mmseqs: ""
+  checkv: ""
+  getorf: ""
+  cdhit: ""
+  metaphlan: ""
+
+# 数据库配置
+database:
+  # HMM 数据库（已有）
+  rdrp_hmm: "database/HMMs/RdRp/rdrpscan_rvmt_fullv2.hmm"
+  rdrp_hmm_full: "database/HMMs/RdRp/rdrpscan_full.hmm"
+  dna_hmm: "database/HMMs/DNA_virusRAPmarker/dnavirus_full.hmm"
+
+  # EukaMarker 数据库（已有）
+  eukamarker_bowtie2: "database/Host_MT_identification/EukaMarker_bowtie2db/euka_marker"
+  eukamarker_blast: "database/Host_MT_identification/EukaMarker_blastdb/EukaMarker"
+
+  # 需下载的数据库（预留位置）
+  virushostdb: "database/virushostdb/virushostdb.dmnd"
+  nr_db: "database/nr/uniref90.dmnd"
+  nt_db: "database/nt/nt"
+  kraken2_db: "database/kraken2/refseq_virus"
+  checkv_db: "database/checkv/checkv_db"
+  metaphlan_db: "database/metaphlan4/mpa_latest"
+
+# 工作流参数
+workflow:
+  default_threads: 8
+  max_memory_gb: 256
+  temp_dir: "/tmp/xvirmin"

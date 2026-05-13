@@ -1,0 +1,50 @@
+# XvirMind CODEOWNERS
+# A: 本机开发者（你）
+# B: 异地协作者（请替换为真实 GitHub 用户名或团队）
+
+# 默认：A 负责
+* @A
+
+# M1 Harness 内核
+/core/agent.py @A
+/core/state_manager.py @A
+/core/workflow_engine.py @A
+
+# M2 Agent 契约层
+/core/agents/ @B
+
+# M2 算法/模型训练
+/models/ @B
+/training/ @B
+/notebooks/ @B
+/configs/train*/ @B
+
+# M3 前端界面
+/frontend/ @B
+/ui/ @B
+/web/ @B
+
+# M4 后端服务
+/api/ @A
+/backend/ @A
+/service/ @A
+
+# M6 流水线注册层
+/pipelines/registry.yaml @A
+/workflow/definitions/ @A
+
+# M5 生产流程层
+/pipelines/workflow*/ @B
+
+# M7 质量门禁层
+/gate/ @A
+/skills/ @A
+/tests/ @A
+
+# M8 文档与协作规范
+/docs/spec/ @B
+/docs/dev-map/ @B
+/docs/collab/ @B
+
+# 仓库治理配置
+/.github/ @A
