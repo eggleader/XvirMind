@@ -22,8 +22,8 @@ print_usage() {
   echo "  MAX_FILE_SIZE_MB=50"
   echo
   echo "Required once:"
-  echo "  git config --global user.name \"Your Name\""
-  echo "  git config --global user.email \"you@example.com\""
+  echo "  git config --global user.name \"guojindan\""
+  echo "  git config --global user.email \"guojd@mailbnu.edu.cn\""
 }
 
 ensure_git_repo() {
