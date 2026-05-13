@@ -1,4 +1,4 @@
-# XvirMind 项目
+# XvirMind
 
 宏转录组未知病毒自动鉴定系统
 
