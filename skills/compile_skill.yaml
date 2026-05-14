@@ -1,0 +1,9 @@
+name: compile
+description: Compile/syntax checks for changed code
+steps:
+  - name: python_syntax
+    command: "python3 -m py_compile core/agent.py"
+  - name: import_check
+    command: "python3 -c \"import core\""
+  - name: script_check
+    command: "bash skills/execute/compile.sh"

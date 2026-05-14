@@ -1,0 +1,5 @@
+name: test
+description: Unit/integration smoke tests
+steps:
+  - name: unit_smoke
+    command: "bash skills/execute/test.sh"

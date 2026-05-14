@@ -1,0 +1,7 @@
+name: pipeline
+description: Validate and run workflow pipelines
+steps:
+  - name: registry_check
+    command: "python3 -c \"import pathlib; assert pathlib.Path('pipelines/registry.yaml').exists()\""
+  - name: dry_run_hint
+    command: "bash skills/execute/pipeline.sh"

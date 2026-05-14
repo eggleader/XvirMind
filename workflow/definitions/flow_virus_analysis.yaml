@@ -1,0 +1,9 @@
+name: virus_analysis_flow
+description: End-to-end virus analysis and reporting flow
+stages:
+  - name: ask
+  - name: plan
+  - name: dev
+  - name: review
+  - name: test
+  - name: report

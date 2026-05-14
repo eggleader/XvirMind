@@ -1,0 +1,7 @@
+name: report
+description: Generate and verify report outputs
+steps:
+  - name: render_report_html
+    command: "bash skills/execute/report.sh"
+  - name: report_integrity
+    command: "bash gate/gate_file_integrity.sh"

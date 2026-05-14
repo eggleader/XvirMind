@@ -1,0 +1,8 @@
+name: bugfix_flow
+description: Flow for issue triage, fix, and verification
+stages:
+  - name: ask
+  - name: plan
+  - name: dev
+  - name: review
+  - name: test

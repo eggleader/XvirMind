@@ -1,0 +1,26 @@
+flow: virus_analysis_flow
+states:
+  ASK:
+    transitions:
+      READY: PLAN
+  PLAN:
+    transitions:
+      PLAN_VALID: DEV
+      PLAN_INVALID: ASK
+  DEV:
+    transitions:
+      DEV_DONE: REVIEW
+      DEV_FAIL: PLAN
+  REVIEW:
+    transitions:
+      REVIEW_PASS: TEST
+      REVIEW_REJECT: DEV
+  TEST:
+    transitions:
+      TEST_PASS: REPORT
+      TEST_FAIL: DEV
+  REPORT:
+    transitions:
+      REPORT_DONE: DONE
+  DONE:
+    final: true

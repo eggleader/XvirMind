@@ -1,0 +1,8 @@
+name: tool_development_flow
+description: Flow for developing and validating new tools
+stages:
+  - name: ask
+  - name: plan
+  - name: dev
+  - name: review
+  - name: test

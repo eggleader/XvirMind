@@ -1,0 +1,7 @@
+name: verify
+description: Post-change verification and gates
+steps:
+  - name: gate_all
+    command: "bash gate/gate_all.sh"
+  - name: verify_script
+    command: "bash skills/execute/verify.sh"
