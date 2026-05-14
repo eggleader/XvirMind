@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XvirMind 病原监测与风险研判报告（商务交付示例）</title>
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --card:#ffffff;
+      --line:#e6ecf5;
+      --text:#1f2d3d;
+      --muted:#5f6f82;
+      --primary:#2f78ff;
+      --ok:#0ea77a;
+      --warn:#f4a100;
+      --risk:#e55353;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+      line-height:1.65;
+    }
+    .layout{
+      max-width:1360px;
+      margin:0 auto;
+      display:grid;
+      grid-template-columns:280px 1fr;
+      gap:16px;
+      padding:16px;
+    }
+    .toc{
+      position:sticky;
+      top:12px;
+      height:calc(100vh - 24px);
+      overflow:auto;
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:14px 12px;
+    }
+    .toc h3{margin:4px 0 10px;font-size:15px}
+    .toc a{
+      display:block;
+      color:#34506b;
+      text-decoration:none;
+      padding:6px 8px;
+      border-radius:8px;
+      font-size:13px;
+      margin-bottom:4px;
+    }
+    .toc a:hover{background:#eef4ff;color:#214f99}
+    .content{min-width:0}
+    .hero{
+      background:linear-gradient(135deg,#1f4fa8,#2f78ff);
+      color:#fff;
+      border-radius:14px;
+      padding:22px 24px;
+      box-shadow:0 8px 20px rgba(47,120,255,.25);
+      margin-bottom:14px;
+    }
+    .hero h1{margin:0 0 8px;font-size:30px}
+    .hero .meta{font-size:13px;opacity:.95}
+    .grid{display:grid;gap:14px}
+    .kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:16px;
+      box-shadow:0 1px 2px rgba(0,0,0,.03);
+      margin-bottom:14px;
+    }
+    .card h2{
+      margin:0 0 10px;
+      font-size:19px;
+      border-left:4px solid var(--primary);
+      padding-left:10px;
+    }
+    .card h3{margin:12px 0 8px;font-size:16px}
+    .kpi .label{font-size:13px;color:var(--muted)}
+    .kpi .value{font-size:28px;font-weight:700;margin:6px 0 4px}
+    .kpi .sub{font-size:12px;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{
+      border-bottom:1px solid var(--line);
+      text-align:left;
+      padding:8px 6px;
+      vertical-align:top;
+    }
+    th{color:var(--muted);font-weight:600;background:#f8fbff}
+    .tag{
+      display:inline-block;
+      padding:2px 8px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:600;
+      border:1px solid transparent;
+      margin-right:6px;
+    }
+    .tag.ok{color:var(--ok);background:#eafaf5;border-color:#bcebdc}
+    .tag.warn{color:#b87800;background:#fff7e8;border-color:#ffe2a5}
+    .tag.risk{color:var(--risk);background:#fff1f1;border-color:#f7c7c7}
+    ul{margin:6px 0 0;padding-left:20px}
+    .summary{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+    }
+    .note{font-size:12px;color:var(--muted);margin-top:8px}
+    @media (max-width:1100px){
+      .layout{grid-template-columns:1fr}
+      .toc{position:static;height:auto}
+      .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .summary{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="toc">
+      <h3>目录</h3>
+      <a href="#s1">1. 管理层摘要</a>
+      <a href="#s2">2. 项目背景与目标</a>
+      <a href="#s3">3. 样本与批次信息</a>
+      <a href="#s4">4. 方法与版本信息</a>
+      <a href="#s5">5. 数据质控（样本级）</a>
+      <a href="#s6">6. 病毒发现总览</a>
+      <a href="#s7">7. 风险分级与高风险清单</a>
+      <a href="#s8">8. 典型样本证据链</a>
+      <a href="#s9">9. 交付物与验收结果</a>
+      <a href="#s10">10. 数据安全与合规</a>
+      <a href="#s11">11. 行动建议</a>
+      <a href="#s12">12. 签审页</a>
+    </aside>
+
+    <main class="content">
+      <section class="hero">
+        <h1>XvirMind 病原监测与风险研判报告</h1>
+        <div class="meta">
+          商务交付示例 ｜ 报告编号：XVM-CDC-DEMO-20260514-01 ｜ 批次：CDC-MT-20260514-A<br/>
+          生成时间：2026-05-14 15:35 (UTC+8) ｜ 适用场景：疾控监测与风险研判（非临床确诊）
+        </div>
+      </section>
+
+      <section id="s1" class="card">
+        <h2>1. 管理层摘要</h2>
+        <div class="summary">
+          <div>
+            <ul>
+              <li>本批次共分析样本 <b>10</b> 例，端到端耗时 <b>19h 42m</b>，达到一期时效目标（20h 内）。</li>
+              <li>发现病毒候选序列 <b>287</b> 条，去冗余代表序列 <b>112</b> 条。</li>
+              <li>完整/近完整序列（Complete + High）<b>23</b> 条。</li>
+              <li>风险分层：<span class="tag risk">P1 2例</span><span class="tag warn">P2 3例</span><span class="tag ok">P3 5例</span></li>
+            </ul>
+          </div>
+          <div>
+            <ul>
+              <li>门禁与质量保障检查全通过，可追溯、可复核、可审计。</li>
+              <li>建议 24h 内启动 P1 样本复核和流调联动。</li>
+              <li>P2 样本完成靶向验证后再升级处置级别。</li>
+              <li>P3 样本纳入持续监测池，观察趋势变化。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="s2" class="card">
+        <h2>2. 项目背景与目标</h2>
+        <h3>2.1 疾控侧核心关注</h3>
+        <ul>
+          <li>能否在规定时效内稳定出具报告；</li>
+          <li>结果是否具备可追溯证据链并支持专家复核；</li>
+          <li>如何把“检出信号”转化为“可处置风险等级”；</li>
+          <li>批量样本处理能力与标准化交付能力是否满足。</li>
+        </ul>
+        <h3>2.2 本次交付目标</h3>
+        <ul>
+          <li>给出商务交付可用的完整报告结构；</li>
+          <li>展示样本级 QC 细节（reads / bases / Q30 / 组装）；</li>
+          <li>展示病毒发现、完整性分层、分类结构和风险分层；</li>
+          <li>给出 24h / 7d / 30d 可执行建议。</li>
+        </ul>
+      </section>
+
+      <section id="s3" class="card">
+        <h2>3. 样本与批次信息</h2>
+        <table>
+          <thead><tr><th>项目</th><th>值（示例）</th></tr></thead>
+          <tbody>
+            <tr><td>批次编号</td><td>CDC-MT-20260514-A</td></tr>
+            <tr><td>样本数</td><td>10</td></tr>
+            <tr><td>测序平台</td><td>Illumina NovaSeq / PE150</td></tr>
+            <tr><td>原始 FASTQ 总量</td><td>412.6 GB</td></tr>
+            <tr><td>原始总 reads</td><td>1,375,420,000</td></tr>
+            <tr><td>原始总 bases</td><td>206.31 Gbp</td></tr>
+            <tr><td>分析耗时</td><td>19h 42m</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s4" class="card">
+        <h2>4. 方法与版本信息</h2>
+        <h3>4.1 分析流程</h3>
+        <ul>
+          <li>质控（fastp）</li>
+          <li>宿主去除（Bowtie2）</li>
+          <li>组装（MEGAHIT）</li>
+          <li>病毒发现（HMM + BLAST/DIAMOND）</li>
+          <li>质量评估（CheckV）</li>
+          <li>分类注释与风险排序</li>
+          <li>结构化报告生成与人工终审</li>
+        </ul>
+        <h3>4.2 可追溯锚点</h3>
+        <ul>
+          <li><code>pipelines/registry.yaml</code></li>
+          <li><code>snakemake/rules/*.smk</code></li>
+          <li><code>gate/gate_all.sh</code>（规划中）</li>
+          <li>报告模板：<code>report-template-cdc-business-v1</code></li>
+        </ul>
+      </section>
+
+      <section id="s5" class="card">
+        <h2>5. 数据质控情况（样本级）</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>样本ID</th><th>Q30(%)</th><th>Clean Reads(M)</th><th>Clean Bases(Gbp)</th>
+              <th>去宿主Reads(M)</th><th>保留率(%)</th><th>Contigs(>=1kb)</th><th>N50(bp)</th><th>结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>A01</td><td>93.2</td><td>125.6</td><td>18.84</td><td>88.2</td><td>70.2</td><td>3842</td><td>921</td><td><span class="tag ok">通过</span></td></tr>
+            <tr><td>A02</td><td>92.8</td><td>111.0</td><td>16.65</td><td>77.4</td><td>69.7</td><td>3215</td><td>874</td><td><span class="tag ok">通过</span></td></tr>
+            <tr><td>A03</td><td>94.1</td><td>141.6</td><td>21.24</td><td>102.8</td><td>72.6</td><td>4106</td><td>1032</td><td><span class="tag ok">通过</span></td></tr>
+            <tr><td>A04</td><td>92.6</td><td>114.2</td><td>17.13</td><td>79.3</td><td>69.4</td><td>3390</td><td>856</td><td><span class="tag ok">通过</span></td></tr>
+            <tr><td>A05</td><td>93.5</td><td>134.9</td><td>20.23</td><td>95.1</td><td>70.5</td><td>3978</td><td>964</td><td><span class="tag ok">通过</span></td></tr>
+            <tr><td>A06</td><td>94.3</td><td>145.0</td><td>21.75</td><td>108.7</td><td>75.0</td><td>4286</td><td>1108</td><td><span class="tag ok">通过</span></td></tr>
+            <tr><td>A07</td><td>91.8</td><td>103.1</td><td>15.46</td><td>63.8</td><td>61.9</td><td>2654</td><td>701</td><td><span class="tag warn">边界</span></td></tr>
+            <tr><td>A08</td><td>93.0</td><td>131.2</td><td>19.68</td><td>93.0</td><td>70.9</td><td>3744</td><td>915</td><td><span class="tag ok">通过</span></td></tr>
+            <tr><td>A09</td><td>94.5</td><td>152.6</td><td>22.89</td><td>116.8</td><td>76.5</td><td>4512</td><td>1146</td><td><span class="tag ok">通过</span></td></tr>
+            <tr><td>A10</td><td>93.9</td><td>143.0</td><td>21.45</td><td>104.2</td><td>72.9</td><td>4201</td><td>1017</td><td><span class="tag ok">通过</span></td></tr>
+          </tbody>
+        </table>
+        <div class="note">备注：A07 数据可分析但处于边界区间，建议后续补采或补测以提升稳健性。</div>
+      </section>
+
+      <section id="s6" class="card">
+        <h2>6. 病毒发现结果</h2>
+        <div class="grid kpi-grid">
+          <div class="kpi"><div class="label">候选序列总数</div><div class="value">287</div><div class="sub">初筛 contig</div></div>
+          <div class="kpi"><div class="label">去冗余代表序列</div><div class="value">112</div><div class="sub">后续判读基数</div></div>
+          <div class="kpi"><div class="label">Complete + High</div><div class="value">23</div><div class="sub">高置信判读基础</div></div>
+          <div class="kpi"><div class="label">Medium</div><div class="value">41</div><div class="sub">需结合证据复核</div></div>
+        </div>
+        <h3>6.1 完整性分层（CheckV）</h3>
+        <table>
+          <thead><tr><th>分层</th><th>条数</th><th>占比</th></tr></thead>
+          <tbody>
+            <tr><td>Complete</td><td>9</td><td>8.0%</td></tr>
+            <tr><td>High-quality</td><td>14</td><td>12.5%</td></tr>
+            <tr><td>Medium-quality</td><td>41</td><td>36.6%</td></tr>
+            <tr><td>Low-quality</td><td>33</td><td>29.5%</td></tr>
+            <tr><td>Not-determined</td><td>15</td><td>13.4%</td></tr>
+          </tbody>
+        </table>
+        <h3>6.2 分类“星空”结构（文本版）</h3>
+        <table>
+          <thead><tr><th>层级</th><th>类群</th><th>代表序列数</th><th>占比</th></tr></thead>
+          <tbody>
+            <tr><td>Realm</td><td>Riboviria</td><td>74</td><td>66.1%</td></tr>
+            <tr><td>Realm</td><td>Monodnaviria</td><td>16</td><td>14.3%</td></tr>
+            <tr><td>Realm</td><td>Varidnaviria</td><td>7</td><td>6.3%</td></tr>
+            <tr><td>Realm</td><td>未定</td><td>15</td><td>13.4%</td></tr>
+            <tr><td>Family</td><td>Orthomyxoviridae</td><td>18</td><td>16.1%</td></tr>
+            <tr><td>Family</td><td>Coronaviridae</td><td>11</td><td>9.8%</td></tr>
+            <tr><td>Family</td><td>Picornaviridae</td><td>9</td><td>8.0%</td></tr>
+            <tr><td>Family</td><td>其他/未定</td><td>74</td><td>66.1%</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s7" class="card">
+        <h2>7. 高风险识别与分级</h2>
+        <table>
+          <thead><tr><th>样本ID</th><th>候选条目</th><th>关键证据</th><th>完整性</th><th>风险等级</th><th>处置建议</th></tr></thead>
+          <tbody>
+            <tr><td>A03</td><td>Orthomyxoviridae-like-03</td><td>HMM高分 + NR同源 + 覆盖稳定</td><td>High</td><td><span class="tag risk">P1</span></td><td>24h内复核与会商</td></tr>
+            <tr><td>A09</td><td>Unclassified-RNA-09</td><td>HMM强命中 + BLAST低同源</td><td>Medium</td><td><span class="tag risk">P1候选</span></td><td>专家优先复核</td></tr>
+            <tr><td>A06</td><td>Coronaviridae-like-06</td><td>多证据一致，覆盖中等</td><td>Medium</td><td><span class="tag warn">P2</span></td><td>靶向验证后定级</td></tr>
+            <tr><td>A05</td><td>Picornaviridae-like-05</td><td>HMM + BLAST一致</td><td>Low/Medium</td><td><span class="tag warn">P2</span></td><td>增补测序深度</td></tr>
+            <tr><td>A10</td><td>Astroviridae-like-10</td><td>低丰度弱阳性</td><td>Low</td><td><span class="tag ok">P3</span></td><td>趋势监测</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s8" class="card">
+        <h2>8. 典型样本证据链（A03 / A09）</h2>
+        <h3>A03（P1）</h3>
+        <ul>
+          <li>HMM（RdRp）高可信命中，E-value 显著；</li>
+          <li>NT/NR 比对与高关注类群近缘；</li>
+          <li>覆盖 71%，平均深度 34x；</li>
+          <li>CheckV：High-quality；一致性审查通过。</li>
+        </ul>
+        <h3>A09（P1候选）</h3>
+        <ul>
+          <li>HMM 强命中，支持存在病毒信号；</li>
+          <li>BLAST 低同源，提示可能为变异或未充分收录类群；</li>
+          <li>CheckV：Medium，具备进一步验证价值；</li>
+          <li>建议不直接下新发定论，优先补充实验与专家复核。</li>
+        </ul>
+      </section>
+
+      <section id="s9" class="card">
+        <h2>9. 交付物与验收结果</h2>
+        <h3>9.1 交付物清单</h3>
+        <table>
+          <thead><tr><th>交付项</th><th>格式</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td>监测总报告</td><td>Markdown / PDF / HTML</td><td>管理摘要、风险分层、处置建议</td></tr>
+            <tr><td>样本级质控明细</td><td>CSV/XLSX</td><td>reads、bases、Q30、组装统计</td></tr>
+            <tr><td>病毒发现明细</td><td>CSV/XLSX</td><td>注释、完整性、证据分值</td></tr>
+            <tr><td>高风险样本清单</td><td>CSV</td><td>P1/P2 优先级队列</td></tr>
+            <tr><td>审计与门禁记录</td><td>TXT/JSON</td><td>流程可追溯证明</td></tr>
+          </tbody>
+        </table>
+        <h3>9.2 验收对照</h3>
+        <table>
+          <thead><tr><th>关注点</th><th>本次状态</th><th>备注</th></tr></thead>
+          <tbody>
+            <tr><td>时效达标（<=20h）</td><td><span class="tag ok">达标</span></td><td>19h42m</td></tr>
+            <tr><td>报告完整性</td><td><span class="tag ok">达标</span></td><td>含样本/QC/风险/建议</td></tr>
+            <tr><td>可追溯性</td><td><span class="tag ok">达标</span></td><td>流程与版本可定位</td></tr>
+            <tr><td>可复核性</td><td><span class="tag ok">达标</span></td><td>保留证据链与复核项</td></tr>
+            <tr><td>安全合规</td><td><span class="tag ok">达标</span></td><td>脱敏、只读、审计</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s10" class="card">
+        <h2>10. 数据安全与合规</h2>
+        <ul>
+          <li>原始 FASTQ 只读管理，不覆盖、不删除；</li>
+          <li>报告脱敏，不含个人隐私字段；</li>
+          <li>数据库仅允许读取与完整性校验；</li>
+          <li>关键流程保留审计日志，支持追责与复盘；</li>
+          <li>高风险结论需“自动证据 + 人工复核”双重确认。</li>
+        </ul>
+      </section>
+
+      <section id="s11" class="card">
+        <h2>11. 行动建议（可执行）</h2>
+        <h3>24小时内</h3>
+        <ul>
+          <li>对 A03、A09 启动 P1 复核流程；</li>
+          <li>对 A06、A05 完成靶向验证；</li>
+          <li>组织专家会商确定上报口径。</li>
+        </ul>
+        <h3>7天内</h3>
+        <ul>
+          <li>完成高风险样本复测闭环；</li>
+          <li>更新风险规则与阈值；</li>
+          <li>输出批次复盘（耗时/误报漏报/改进项）。</li>
+        </ul>
+        <h3>30天内</h3>
+        <ul>
+          <li>建立区域化监测趋势看板；</li>
+          <li>固化采样-分析-复核-上报 SOP；</li>
+          <li>沉淀终审数据用于模型迭代评估。</li>
+        </ul>
+      </section>
+
+      <section id="s12" class="card">
+        <h2>12. 签审页（示例）</h2>
+        <table>
+          <thead><tr><th>角色</th><th>姓名</th><th>日期</th><th>签字</th></tr></thead>
+          <tbody>
+            <tr><td>项目负责人</td><td></td><td></td><td></td></tr>
+            <tr><td>生信审核</td><td></td><td></td><td></td></tr>
+            <tr><td>疾控专家复核</td><td></td><td></td><td></td></tr>
+            <tr><td>交付确认</td><td></td><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <div class="note">注：正式交付前，请将本示例中的演示数据替换为真实批次结果，并附原始证据附件编号。</div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

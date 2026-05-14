@@ -22,8 +22,8 @@ print_usage() {
   echo "  MAX_FILE_SIZE_MB=50"
   echo
   echo "Required once:"
-  echo "  git config --global user.name \"guojindan\""
-  echo "  git config --global user.email \"guojd@mailbnu.edu.cn\""
+  echo "  git config --global user.name \"eggleader\""
+  echo "  git config --global user.email \"guojd@mail.bnu.edu.cn\""
 }
 
 ensure_git_repo() {
@@ -53,7 +53,8 @@ sync_latest() {
     git fetch "${REMOTE_NAME}" "${BRANCH}"
     if git show-ref --verify --quiet "refs/heads/${BRANCH}"; then
       git checkout "${BRANCH}" >/dev/null 2>&1 || true
-      git pull --rebase "${REMOTE_NAME}" "${BRANCH}"
+      # Keep this function for clean-tree sync scenarios.
+      git pull --rebase --autostash "${REMOTE_NAME}" "${BRANCH}"
     else
       git checkout -b "${BRANCH}" "${REMOTE_NAME}/${BRANCH}"
     fi
@@ -152,13 +153,9 @@ main() {
   ensure_git_repo
   ensure_remote
   ensure_identity
-
-  if has_local_commits; then
-    sync_latest
-  else
-    echo "[INFO] No local commits yet, skip pre-commit pull."
-  fi
-
+  # Important:
+  # Do not pull before local commit, otherwise dirty working tree blocks rebase.
+  # Rebase/pull is handled in commit_and_push() after local changes are committed.
   check_large_files
   commit_and_push
 
